@@ -19,6 +19,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs';
 import { ProductCard } from '../components/ProductCard';
 import { GeometricDivider } from '../components/GeometricDivider';
 import { buildProductWhatsAppUrl } from '../utils/whatsapp';
+import { getPrimaryDimensions, getProductDisplayHeading } from '../utils/productDisplay';
 import { MessageCircle, FileText, ArrowLeft, ShieldAlert, Check, HelpCircle } from 'lucide-react';
 
 export function ProductDetailPage() {
@@ -83,8 +84,11 @@ export function ProductDetailPage() {
     );
   };
 
+  const displayHeading = getProductDisplayHeading(product);
+  const primaryDimension = getPrimaryDimensions(product);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 space-y-12">
       
       {/* SECTION A: BREADCRUMBS */}
       <Breadcrumbs
@@ -96,48 +100,56 @@ export function ProductDetailPage() {
       />
 
       {/* PRIMARY PRODUCT HERO & GALLERY */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-6 lg:gap-x-12 items-start">
         
-        {/* Left Column: 4-Photo Gallery with Lightbox */}
-        <div className="lg:col-span-7">
-          <ProductGallery images={product.images} productName={product.name} />
-          
-          <div className="mt-4 p-3 bg-[#FAF8F3] border border-[#EED9B9] rounded-xs text-[11px] text-[#77716B] leading-relaxed">
-            <span className="font-semibold text-[#5E0006]">4-Point Visual Inspection:</span> This provisional catalog entry reserves four separate photographic perspectives (Front field, Reverse backing weave, Near pile texture, and Detail motif). Authentic photography will be supplied prior to final delivery.
+        {/* Header: Centered above tall rug image on mobile/tablet (matches reference), top-right on desktop */}
+        <div className="order-1 lg:order-none lg:col-start-7 lg:col-span-6 lg:row-start-1 text-center lg:text-left space-y-2.5 sm:space-y-3">
+          {primaryDimension ? (
+            <p className="text-[11px] sm:text-xs uppercase tracking-[0.14em] text-[#77716B] font-normal">
+              {primaryDimension}
+            </p>
+          ) : (
+            <p className="text-[11px] sm:text-xs uppercase tracking-[0.14em] text-[#77716B] font-mono">
+              SKU: {product.sku}
+            </p>
+          )}
+
+          <h1 className="font-editorial text-2xl sm:text-3xl lg:text-4xl uppercase tracking-[0.06em] font-medium text-[#252321] leading-snug max-w-xl mx-auto lg:mx-0">
+            {displayHeading}
+          </h1>
+
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-0.5">
+            <Link
+              href={collection ? `/collections/${collection.slug}` : '/collections'}
+              className="text-[11px] uppercase tracking-[0.18em] text-[#77716B] hover:text-[#5E0006] transition-colors font-medium"
+            >
+              {product.collectionName}
+            </Link>
+            <span className="text-[#EED9B9]">•</span>
+            <span className="text-[11px] uppercase tracking-wider text-[#77716B] font-mono">
+              SKU: {product.sku}
+            </span>
           </div>
         </div>
 
-        {/* Right Column: Identification, Sizing & Direct Actions */}
-        <div className="lg:col-span-5 space-y-6">
-          
-          {/* Header & Badges */}
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-[11px] uppercase tracking-widest font-semibold text-[#D53E0F]">
-                {product.collectionName}
-              </span>
-              <span className="text-[#EED9B9]">•</span>
-              <span className="text-[11px] uppercase tracking-wider text-[#77716B] font-mono">
-                SKU: {product.sku}
-              </span>
-            </div>
+        {/* Left Column on Desktop / Center Visual on Mobile & Tablet: Tall 4-Photo Gallery */}
+        <div className="order-2 lg:order-none lg:col-start-1 lg:col-span-6 lg:row-start-1 lg:row-span-2">
+          <ProductGallery images={product.images} productName={product.name} />
+        </div>
 
-            <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#252321] leading-tight">
-              {product.name}
-            </h1>
-
-            <div className="mt-3 flex items-center gap-2">
-              <span className="text-xs uppercase tracking-wider bg-[#FAF8F3] text-[#5E0006] border border-[#EED9B9] px-2.5 py-1 rounded-xs font-medium">
-                {product.pattern}
-              </span>
-              <span className="text-xs text-[#77716B]">
-                Price upon inquiry
-              </span>
-            </div>
+        {/* Right Column Details & Direct Actions */}
+        <div className="order-3 lg:order-none lg:col-start-7 lg:col-span-6 lg:row-start-2 space-y-6">
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
+            <span className="text-xs uppercase tracking-wider bg-[#FFFFFF] text-[#5E0006] border border-[#EED9B9] px-2.5 py-1 rounded-xs font-medium">
+              {product.pattern}
+            </span>
+            <span className="text-xs uppercase tracking-wider bg-[#252321] text-[#FAF8F3] px-2.5 py-1 rounded-xs font-medium">
+              {product.availabilityStatus === 'in_stock' ? 'In Stock' : 'Upon Inquiry'}
+            </span>
           </div>
 
           {/* Short Description */}
-          <p className="text-sm text-[#77716B] leading-relaxed">
+          <p className="text-sm text-[#77716B] leading-relaxed text-center lg:text-left">
             {product.shortDescription}
           </p>
 
@@ -333,7 +345,7 @@ export function ProductDetailPage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 lg:gap-8">
             {relatedProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

@@ -1,15 +1,17 @@
 /**
  * AMINZADA CARPETS — Collection Card
- * 
- * Elegant editorial card showing collection title, description,
- * verified product count, and link.
+ *
+ * Clean gallery-first presentation matching ProductCard across
+ * desktop, tablet, and mobile: tall portrait frame, dark bottom-right
+ * design count badge, and centered editorial typography underneath.
  */
 
 import React from 'react';
 import { Collection } from '../types';
 import { Link } from '../router/Router';
-import { catalogService, useCatalog } from '../services/catalogService';
+import { useCatalog } from '../services/catalogService';
 import { ArrowRight } from 'lucide-react';
+import { getCollectionCountLabel } from '../utils/productDisplay';
 
 interface CollectionCardProps {
   collection: Collection;
@@ -20,45 +22,53 @@ export function CollectionCard({ collection, className = '' }: CollectionCardPro
   const catalog = useCatalog();
   const productsInCollection = catalog.getProductsByCollection(collection.id);
   const count = productsInCollection.length;
+  const countLabel = getCollectionCountLabel(count);
 
   return (
-    <article className={`group flex flex-col bg-[#FFFFFF] border border-[#EED9B9] hover:border-[#5E0006] transition-all duration-300 shadow-xs hover:shadow-md ${className}`}>
-      <Link href={`/collections/${collection.slug}`} className="relative block aspect-[16/10] bg-[#FAF8F3] overflow-hidden">
+    <article className={`group flex flex-col bg-transparent ${className}`}>
+      <Link
+        href={`/collections/${collection.slug}`}
+        className="relative block aspect-[3/4] bg-[#FFFFFF] overflow-hidden"
+      >
         <img
           src={collection.coverImage}
           alt={collection.name}
           loading="lazy"
-          className="w-full h-full object-contain p-4 group-hover:scale-102 transition-transform duration-500"
+          className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500 ease-out"
         />
-        <div className="absolute top-3 right-3 bg-[#FAF8F3]/90 text-[#5E0006] text-[11px] font-semibold tracking-wider uppercase px-2.5 py-1 border border-[#EED9B9]">
-          {count} {count === 1 ? 'Design' : 'Designs'}
-        </div>
-        <div className="absolute inset-0 bg-[#5E0006]/0 group-hover:bg-[#5E0006]/5 transition-colors duration-300 pointer-events-none"></div>
+
+        <span className="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 bg-[#252321]/88 text-[#FAF8F3] text-[9px] sm:text-[10px] font-medium tracking-[0.16em] uppercase px-2.5 py-1 shadow-xs">
+          {countLabel}
+        </span>
+
+        <div className="absolute inset-0 bg-[#252321]/0 group-hover:bg-[#252321]/5 transition-colors duration-300 pointer-events-none" />
       </Link>
 
-      <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between">
-        <div>
-          <h3 className="font-editorial text-xl sm:text-2xl font-semibold text-[#252321] group-hover:text-[#5E0006] transition-colors">
+      <div className="pt-3 sm:pt-4 px-1 flex-1 flex flex-col justify-between items-center text-center">
+        <div className="w-full space-y-1.5">
+          <p className="text-[9px] sm:text-[11px] uppercase tracking-[0.16em] text-[#77716B] font-medium">
+            Curated Collection
+          </p>
+
+          <h3 className="font-editorial text-xs sm:text-sm md:text-base uppercase tracking-[0.06em] font-medium text-[#252321] group-hover:text-[#5E0006] transition-colors leading-snug line-clamp-2">
             <Link href={`/collections/${collection.slug}`}>
               {collection.name}
             </Link>
           </h3>
-          <p className="text-xs sm:text-sm text-[#77716B] mt-2 line-clamp-3 leading-relaxed">
+
+          <p className="text-[11px] sm:text-xs text-[#77716B] line-clamp-2 leading-relaxed max-w-xs mx-auto">
             {collection.description}
           </p>
         </div>
 
-        <div className="mt-5 pt-4 border-t border-[#EED9B9]/50 flex items-center justify-between">
+        <div className="mt-2.5 pt-2">
           <Link
             href={`/collections/${collection.slug}`}
-            className="inline-flex items-center text-xs font-semibold uppercase tracking-wider text-[#5E0006] group-hover:text-[#9B0F06] transition-colors"
+            className="inline-flex items-center text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E0006] group-hover:text-[#9B0F06] transition-colors"
           >
             <span>Explore Collection</span>
-            <ArrowRight className="w-3.5 h-3.5 ml-1.5 transition-transform group-hover:translate-x-1" />
+            <ArrowRight className="w-3 h-3 ml-1 transition-transform group-hover:translate-x-0.5" />
           </Link>
-          <span className="text-xs text-[#77716B]">
-            {count} {count === 1 ? 'carpet' : 'carpets'}
-          </span>
         </div>
       </div>
     </article>
