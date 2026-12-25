@@ -100,7 +100,7 @@ export function CollectionDetailPage() {
           href="/products"
           className="text-xs font-semibold uppercase tracking-wider text-[#5E0006] hover:text-[#9B0F06]"
         >
-          View All 15 Products →
+          View All {catalog.getPublishedProducts().length} Products →
         </Link>
       </div>
 

@@ -24,16 +24,9 @@ import { ArrowRight, MessageCircle, ShieldCheck, Compass, Sparkles, Sliders } fr
 export function HomePage() {
   const catalog = useCatalog();
   const collections = catalog.getAllCollections();
-  // Highlight 6 featured products across different styles
+  // Highlight up to 6 featured products (admin-flagged or curated default)
   const allProducts = catalog.getPublishedProducts();
-  const featuredProducts = [
-    allProducts.find(p => p.slug === 'heritage-medallion-rug'),
-    allProducts.find(p => p.slug === 'afghan-geometric-pattern-rug'),
-    allProducts.find(p => p.slug === 'classic-floral-oriental-rug'),
-    allProducts.find(p => p.slug === 'deep-burgundy-statement-carpet'),
-    allProducts.find(p => p.slug === 'ivory-minimalist-area-rug'),
-    allProducts.find(p => p.slug === 'terracotta-heritage-rug'),
-  ].filter(Boolean) as typeof allProducts;
+  const featuredProducts = catalog.getFeaturedProducts(6);
 
   const generalWhatsAppUrl = buildGeneralWhatsAppUrl('Website Consultation Request');
 
@@ -183,7 +176,7 @@ export function HomePage() {
             href="/products"
             className="text-xs font-semibold uppercase tracking-wider text-[#5E0006] hover:text-[#9B0F06] flex items-center gap-1"
           >
-            <span>Explore All 15 Designs</span>
+            <span>Explore All {allProducts.length} {allProducts.length === 1 ? 'Design' : 'Designs'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>

@@ -6,17 +6,27 @@
  * and track customer inquiries directly from their phone, tablet, or laptop.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import { catalogService } from '../services/catalogService';
-import { Product, Collection, ProductImage, InquiryRecord } from '../types';
+import {
+  Product,
+  Collection,
+  ProductImage,
+  InquiryRecord,
+  AvailabilityStatus,
+  InquiryStatus,
+} from '../types';
 import { BUSINESS_CONFIG } from '../config/business';
-import { uploadCarpetImage } from '../services/firebase';
+import { auth, googleProvider, uploadCarpetImage } from '../services/firebase';
+import { isAuthorizedAdminEmail } from '../utils/adminAuth';
+import { getAvailabilityBadge } from '../utils/productDisplay';
+import { downloadInquiriesCsv } from '../utils/csvExport';
 import {
   Lock,
   Plus,
   Edit,
   Trash2,
-  Upload,
   CheckCircle2,
   AlertCircle,
   Eye,
@@ -30,21 +40,28 @@ import {
   MessageCircle,
   Mail,
   Search,
-  Filter,
   X,
-  Sparkles
+  Star,
+  Download,
+  ShieldCheck,
+  Save,
 } from 'lucide-react';
 
-const ADMIN_PASSCODE = 'aminzada2026';
+const INQUIRY_STATUS_OPTIONS: { value: InquiryStatus; label: string; badgeClass: string }[] = [
+  { value: 'new', label: 'New', badgeClass: 'bg-[#D53E0F] text-white' },
+  { value: 'contacted', label: 'Contacted', badgeClass: 'bg-[#5E0006] text-[#FAF8F3]' },
+  { value: 'quoted', label: 'Quoted', badgeClass: 'bg-[#252321] text-[#FAF8F3]' },
+  { value: 'closed', label: 'Closed', badgeClass: 'bg-[#77716B] text-[#FAF8F3]' },
+];
 
 export function AdminPage() {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return sessionStorage.getItem('aminzada_admin_auth') === 'true';
-  });
-  const [passcode, setPasscode] = useState('');
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [authError, setAuthError] = useState('');
   const [activeTab, setActiveTab] = useState<'products' | 'collections' | 'inquiries' | 'sync'>('products');
+
+  const isAdmin = isAuthorizedAdminEmail(authUser?.email, authUser?.emailVerified);
 
   // Catalog State
   const [products, setProducts] = useState<Product[]>([]);
@@ -52,6 +69,11 @@ export function AdminPage() {
   const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCollectionFilter, setSelectedCollectionFilter] = useState('all');
+
+  // Inquiries Pipeline State
+  const [inquiryStatusFilter, setInquiryStatusFilter] = useState<'all' | InquiryStatus>('all');
+  const [notesDrafts, setNotesDrafts] = useState<Record<string, string>>({});
+  const [savingInquiryId, setSavingInquiryId] = useState<string | null>(null);
 
   // Modals & Notifications
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
@@ -61,48 +83,89 @@ export function AdminPage() {
   const [feedbackMessage, setFeedbackMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => {
-    if (isAuthenticated) {
-      loadData();
-    }
-  }, [isAuthenticated]);
-
-  // Subscribe to live catalog updates
-  useEffect(() => {
-    const unsubscribe = catalogService.subscribe(() => {
-      loadData();
-    });
-    return () => unsubscribe();
-  }, []);
-
-  const loadData = () => {
-    setProducts(catalogService.getAllProducts());
-    setCollections(catalogService.getAllCollections());
-    catalogService.getAllInquiries().then(setInquiries);
-  };
-
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (passcode.trim() === ADMIN_PASSCODE) {
-      setIsAuthenticated(true);
-      sessionStorage.setItem('aminzada_admin_auth', 'true');
-      setAuthError('');
-      showFeedback('Welcome to AMINZADA CARPETS Admin Portal', 'success');
-    } else {
-      setAuthError('Incorrect passcode. Please verify with the store administrator.');
-    }
-  };
-
-  const handleLogout = () => {
-    setIsAuthenticated(false);
-    sessionStorage.removeItem('aminzada_admin_auth');
-  };
-
-  const showFeedback = (text: string, type: 'success' | 'error') => {
+  const showFeedback = useCallback((text: string, type: 'success' | 'error') => {
     setFeedbackMessage({ text, type });
     setTimeout(() => {
       setFeedbackMessage(null);
     }, 4000);
+  }, []);
+
+  const loadData = useCallback(() => {
+    setProducts(catalogService.getAllProducts());
+    setCollections(catalogService.getAllCollections());
+    if (isAdmin) {
+      catalogService.getAllInquiries().then((records) => {
+        setInquiries(records);
+        setNotesDrafts((prev) => {
+          const next = { ...prev };
+          records.forEach((r) => {
+            if (!(r.id in next)) {
+              next[r.id] = r.adminNotes || '';
+            }
+          });
+          return next;
+        });
+      });
+    }
+  }, [isAdmin]);
+
+  // Listen to Firebase Auth state
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setAuthUser(user);
+      setAuthLoading(false);
+      setAuthError('');
+    });
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    if (isAdmin) {
+      loadData();
+    }
+  }, [isAdmin, loadData]);
+
+  // Subscribe to live catalog updates
+  useEffect(() => {
+    if (!isAdmin) return;
+    const unsubscribe = catalogService.subscribe(() => {
+      loadData();
+    });
+    return () => unsubscribe();
+  }, [isAdmin, loadData]);
+
+  const handleGoogleSignIn = async () => {
+    setIsSigningIn(true);
+    setAuthError('');
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      if (!isAuthorizedAdminEmail(result.user.email, result.user.emailVerified)) {
+        setAuthError(
+          `Signed in as ${result.user.email || 'unknown account'}, which is not authorized for admin access.`
+        );
+      } else {
+        showFeedback('Welcome to AMINZADA CARPETS Admin Portal', 'success');
+      }
+    } catch (err: any) {
+      if (err?.code === 'auth/popup-closed-by-user') {
+        setAuthError('Sign-in popup was closed before completing.');
+      } else {
+        setAuthError('Google sign-in failed. Please try again or allow popups for this site.');
+      }
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      setInquiries([]);
+      setNotesDrafts({});
+      setAuthError('');
+    } catch {
+      showFeedback('Could not sign out cleanly. Please refresh the page.', 'error');
+    }
   };
 
   // Product Form State
@@ -121,7 +184,8 @@ export function AdminPage() {
     pileType: string;
     washingType: string;
     countryOfOrigin: string;
-    availabilityStatus: 'in_stock' | 'upon_inquiry' | 'made_to_order';
+    availabilityStatus: AvailabilityStatus;
+    featured: boolean;
     images: {
       front: string;
       back: string;
@@ -144,6 +208,7 @@ export function AdminPage() {
     washingType: 'Traditional Herbal & Mineral Wash',
     countryOfOrigin: 'Afghanistan (Northern Traditional Weaving Regions)',
     availabilityStatus: 'in_stock',
+    featured: false,
     images: {
       front: '',
       back: '',
@@ -186,6 +251,7 @@ export function AdminPage() {
       washingType: 'Herbal Wash & Sun Luster Finish',
       countryOfOrigin: 'Afghanistan',
       availabilityStatus: 'in_stock',
+      featured: false,
       images: {
         front: '',
         back: '',
@@ -214,6 +280,7 @@ export function AdminPage() {
       washingType: prod.washingType || '',
       countryOfOrigin: prod.countryOfOrigin || '',
       availabilityStatus: prod.availabilityStatus || 'in_stock',
+      featured: prod.featured === true,
       images: {
         front: prod.images.find((i) => i.role === 'front')?.url || '',
         back: prod.images.find((i) => i.role === 'back')?.url || '',
@@ -336,6 +403,7 @@ export function AdminPage() {
         pattern: productForm.pattern,
         intendedUse: 'Living Room, Dining Hall, Private Gallery, Executive Suite',
         availabilityStatus: productForm.availabilityStatus,
+        featured: productForm.featured,
         price: null,
         showPrice: false,
         images,
@@ -367,6 +435,81 @@ export function AdminPage() {
       }
     }
   };
+
+  const handleToggleFeatured = async (prod: Product) => {
+    const nextFeatured = prod.featured !== true;
+    try {
+      await catalogService.saveProduct({
+        ...prod,
+        featured: nextFeatured,
+        updatedAt: new Date().toISOString(),
+      });
+      showFeedback(
+        nextFeatured
+          ? `"${prod.name}" pinned to homepage Featured Rugs.`
+          : `"${prod.name}" removed from homepage Featured Rugs.`,
+        'success'
+      );
+    } catch {
+      showFeedback('Could not update featured status.', 'error');
+    }
+  };
+
+  // ---------------- INQUIRIES PIPELINE ----------------
+
+  const handleUpdateInquiryStatus = async (id: string, status: InquiryStatus) => {
+    setSavingInquiryId(id);
+    try {
+      await catalogService.updateInquiry(id, { status });
+      setInquiries((prev) =>
+        prev.map((inq) =>
+          inq.id === id ? { ...inq, status, updatedAt: new Date().toISOString() } : inq
+        )
+      );
+      showFeedback(`Inquiry marked as ${status}.`, 'success');
+    } catch {
+      showFeedback('Failed to update inquiry status.', 'error');
+    } finally {
+      setSavingInquiryId(null);
+    }
+  };
+
+  const handleSaveInquiryNotes = async (id: string) => {
+    const adminNotes = (notesDrafts[id] ?? '').trim();
+    setSavingInquiryId(id);
+    try {
+      await catalogService.updateInquiry(id, { adminNotes });
+      setInquiries((prev) =>
+        prev.map((inq) =>
+          inq.id === id ? { ...inq, adminNotes, updatedAt: new Date().toISOString() } : inq
+        )
+      );
+      showFeedback('Private admin notes saved.', 'success');
+    } catch {
+      showFeedback('Failed to save admin notes.', 'error');
+    } finally {
+      setSavingInquiryId(null);
+    }
+  };
+
+  const handleDeleteInquiry = async (id: string, fullName: string) => {
+    if (!window.confirm(`Delete inquiry from "${fullName}" permanently?`)) return;
+    setSavingInquiryId(id);
+    try {
+      await catalogService.deleteInquiry(id);
+      setInquiries((prev) => prev.filter((inq) => inq.id !== id));
+      showFeedback('Inquiry deleted.', 'success');
+    } catch {
+      showFeedback('Failed to delete inquiry.', 'error');
+    } finally {
+      setSavingInquiryId(null);
+    }
+  };
+
+  const filteredInquiries = useMemo(() => {
+    if (inquiryStatusFilter === 'all') return inquiries;
+    return inquiries.filter((inq) => inq.status === inquiryStatusFilter);
+  }, [inquiries, inquiryStatusFilter]);
 
   // ---------------- COLLECTIONS CRUD ----------------
 
@@ -488,56 +631,96 @@ export function AdminPage() {
     return matchesSearch && matchesCollection;
   });
 
-  // ---------------- AUTH SCREEN ----------------
-  if (!isAuthenticated) {
+  // ---------------- AUTH SCREENS ----------------
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[#FAF8F3] flex items-center justify-center p-4">
+        <div className="bg-[#FFFFFF] border border-[#EED9B9] px-8 py-6 rounded-xs shadow-sm text-center space-y-2">
+          <RefreshCw className="w-6 h-6 text-[#5E0006] animate-spin mx-auto" />
+          <p className="text-xs uppercase tracking-widest text-[#77716B]">Checking Admin Session...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authUser) {
     return (
       <div className="min-h-screen bg-[#FAF8F3] flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-[#FFFFFF] border-2 border-[#5E0006] p-8 shadow-xl rounded-xs space-y-6">
           <div className="text-center space-y-2">
             <div className="w-14 h-14 bg-[#5E0006] text-[#FAF8F3] rounded-full flex items-center justify-center mx-auto shadow-sm">
-              <Lock className="w-7 h-7" />
+              <ShieldCheck className="w-7 h-7" />
             </div>
             <h1 className="font-editorial text-2xl sm:text-3xl font-medium text-[#252321]">
               Owner Admin Portal
             </h1>
-            <p className="text-xs text-[#77716B]">
-              Enter your secret administrator passcode to manage products, collections, and view inquiries.
+            <p className="text-xs text-[#77716B] leading-relaxed">
+              Sign in with your authorized Google administrator account to manage carpets, collections, and customer inquiries.
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-xs uppercase tracking-wider text-[#77716B] font-semibold mb-1">
-                Admin Passcode
-              </label>
-              <input
-                type="password"
-                value={passcode}
-                onChange={(e) => setPasscode(e.target.value)}
-                placeholder="Enter passcode"
-                className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-4 py-3 text-sm text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
-                autoFocus
-              />
-              {authError && (
-                <p className="text-[11px] text-[#D53E0F] mt-1.5 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  <span>{authError}</span>
-                </p>
-              )}
+          {authError && (
+            <div className="p-3 bg-[#D53E0F]/10 border border-[#D53E0F]/30 text-[11px] text-[#D53E0F] rounded-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{authError}</span>
             </div>
+          )}
 
-            <button
-              type="submit"
-              className="w-full bg-[#5E0006] hover:bg-[#9B0F06] text-[#FAF8F3] py-3 text-xs font-semibold uppercase tracking-widest rounded-xs transition-colors shadow-xs"
-            >
-              Sign In to Dashboard
-            </button>
-          </form>
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={isSigningIn}
+            className="w-full inline-flex items-center justify-center gap-3 bg-[#5E0006] hover:bg-[#9B0F06] disabled:opacity-60 text-[#FAF8F3] py-3.5 px-5 text-xs font-semibold uppercase tracking-widest rounded-xs transition-colors shadow-xs cursor-pointer"
+          >
+            <Lock className="w-4 h-4" />
+            <span>{isSigningIn ? 'Signing in...' : 'Sign in with Google'}</span>
+          </button>
 
-          <div className="text-center pt-2 border-t border-[#EED9B9]/60">
+          <div className="text-center pt-3 border-t border-[#EED9B9]/60 space-y-2">
             <p className="text-[11px] text-[#77716B]">
-              Authorized store administrators only.
+              Access is enforced by Firebase Authentication and Firestore Security Rules.
             </p>
+            <a
+              href="/"
+              className="inline-block text-[11px] uppercase tracking-wider text-[#5E0006] hover:underline font-medium"
+            >
+              ← Return to Storefront
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-[#FAF8F3] flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-[#FFFFFF] border-2 border-[#D53E0F] p-8 shadow-xl rounded-xs space-y-5 text-center">
+          <div className="w-14 h-14 bg-[#D53E0F]/10 text-[#D53E0F] rounded-full flex items-center justify-center mx-auto">
+            <AlertCircle className="w-7 h-7" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="font-editorial text-2xl font-medium text-[#252321]">
+              Access Denied
+            </h1>
+            <p className="text-xs text-[#77716B] leading-relaxed">
+              The account <strong className="text-[#252321]">{authUser.email}</strong> is not authorized to access the AMINZADA CARPETS Admin Portal.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full bg-[#5E0006] hover:bg-[#9B0F06] text-[#FAF8F3] py-3 text-xs font-semibold uppercase tracking-widest rounded-xs transition-colors cursor-pointer"
+            >
+              Sign Out & Switch Account
+            </button>
+            <a
+              href="/"
+              className="w-full border border-[#EED9B9] text-[#252321] hover:text-[#5E0006] py-2.5 text-xs uppercase tracking-wider rounded-xs transition-colors"
+            >
+              Return to Storefront
+            </a>
           </div>
         </div>
       </div>
@@ -747,6 +930,7 @@ export function AdminPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredProducts.map((prod) => {
                   const frontImage = prod.images.find((i) => i.role === 'front')?.url || prod.images[0]?.url;
+                  const availability = getAvailabilityBadge(prod.availabilityStatus);
 
                   return (
                     <div
@@ -759,23 +943,33 @@ export function AdminPage() {
                           <img
                             src={frontImage}
                             alt={prod.name}
-                            className="w-full h-full object-cover"
+                            className={`w-full h-full object-cover ${availability.isSold ? 'opacity-75 grayscale-[20%]' : ''}`}
                             loading="lazy"
                           />
-                          <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+                          <div className="absolute top-2 left-2 flex flex-wrap gap-1 max-w-[78%]">
                             <span className="text-[10px] uppercase tracking-wider font-semibold bg-[#252321]/90 text-white px-2 py-0.5 rounded-xs backdrop-blur-xs">
                               {prod.collectionName}
                             </span>
                             <span
-                              className={`text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-xs ${
-                                prod.availabilityStatus === 'in_stock'
-                                  ? 'bg-[#25D366] text-white'
-                                  : 'bg-[#D53E0F] text-white'
-                              }`}
+                              className={`text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-xs ${availability.badgeClass}`}
                             >
-                              {prod.availabilityStatus === 'in_stock' ? 'In Stock' : 'Upon Inquiry'}
+                              {availability.label}
                             </span>
                           </div>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFeatured(prod)}
+                            title={prod.featured ? 'Remove from Homepage Featured' : 'Pin to Homepage Featured'}
+                            aria-label={prod.featured ? `Unfeature ${prod.name}` : `Feature ${prod.name} on homepage`}
+                            aria-pressed={prod.featured === true}
+                            className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center shadow-xs transition-colors cursor-pointer ${
+                              prod.featured
+                                ? 'bg-[#5E0006] text-[#EED9B9]'
+                                : 'bg-[#FFFFFF]/90 text-[#77716B] hover:text-[#5E0006]'
+                            }`}
+                          >
+                            <Star className={`w-3.5 h-3.5 ${prod.featured ? 'fill-current' : ''}`} />
+                          </button>
                           <span className="absolute bottom-2 right-2 text-[10px] font-mono bg-[#FFFFFF]/90 border border-[#EED9B9] px-1.5 py-0.5 rounded-xs text-[#252321]">
                             SKU: {prod.sku}
                           </span>
@@ -922,86 +1116,208 @@ export function AdminPage() {
         {/* ================= TAB 3: INQUIRIES ================= */}
         {activeTab === 'inquiries' && (
           <div className="space-y-6">
-            <div className="bg-[#FFFFFF] p-5 border border-[#EED9B9] rounded-xs flex items-center justify-between">
-              <div>
-                <h2 className="font-editorial text-2xl text-[#252321] font-medium">Customer Quote Requests & Leads</h2>
-                <p className="text-xs text-[#77716B]">Messages submitted through the website forms.</p>
+            <div className="bg-[#FFFFFF] p-5 border border-[#EED9B9] rounded-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-editorial text-2xl text-[#252321] font-medium">Customer Quote Requests & Leads</h2>
+                  <p className="text-xs text-[#77716B]">Track status, save private notes, and export leads from quote, contact, and wholesale forms.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => downloadInquiriesCsv(filteredInquiries)}
+                    disabled={filteredInquiries.length === 0}
+                    className="inline-flex items-center text-xs bg-[#FAF8F3] border border-[#EED9B9] hover:border-[#5E0006] text-[#252321] px-3 py-1.5 rounded-xs transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 mr-1.5 text-[#5E0006]" />
+                    <span>Export CSV ({filteredInquiries.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={loadData}
+                    className="text-xs text-[#5E0006] border border-[#5E0006] px-3 py-1.5 rounded-xs hover:bg-[#5E0006] hover:text-white transition-colors cursor-pointer"
+                  >
+                    Refresh Inbox
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={loadData}
-                className="text-xs text-[#5E0006] border border-[#5E0006] px-3 py-1.5 rounded-xs hover:bg-[#5E0006] hover:text-white transition-colors"
-              >
-                Refresh Inbox
-              </button>
+
+              {/* Status Pipeline Filter Chips */}
+              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#FAF8F3]">
+                <button
+                  type="button"
+                  onClick={() => setInquiryStatusFilter('all')}
+                  className={`px-3 py-1 text-[11px] uppercase tracking-wider font-semibold rounded-xs border transition-colors cursor-pointer ${
+                    inquiryStatusFilter === 'all'
+                      ? 'bg-[#5E0006] text-[#FAF8F3] border-[#5E0006]'
+                      : 'bg-[#FAF8F3] text-[#77716B] border-[#EED9B9] hover:border-[#5E0006]'
+                  }`}
+                >
+                  All ({inquiries.length})
+                </button>
+                {INQUIRY_STATUS_OPTIONS.map((opt) => {
+                  const count = inquiries.filter((i) => i.status === opt.value).length;
+                  const active = inquiryStatusFilter === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setInquiryStatusFilter(opt.value)}
+                      className={`px-3 py-1 text-[11px] uppercase tracking-wider font-semibold rounded-xs border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#5E0006] text-[#FAF8F3] border-[#5E0006]'
+                          : 'bg-[#FAF8F3] text-[#77716B] border-[#EED9B9] hover:border-[#5E0006]'
+                      }`}
+                    >
+                      {opt.label} ({count})
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            {inquiries.length === 0 ? (
+            {filteredInquiries.length === 0 ? (
               <div className="bg-[#FFFFFF] border border-[#EED9B9] p-12 text-center space-y-3 rounded-xs">
                 <Inbox className="w-12 h-12 text-[#EED9B9] mx-auto" />
-                <h3 className="font-editorial text-xl text-[#252321]">Your inquiry inbox is clear</h3>
-                <p className="text-xs text-[#77716B]">New formal quote requests and customer notes will appear here automatically.</p>
+                <h3 className="font-editorial text-xl text-[#252321]">
+                  {inquiryStatusFilter === 'all' ? 'Your inquiry inbox is clear' : `No "${inquiryStatusFilter}" inquiries`}
+                </h3>
+                <p className="text-xs text-[#77716B]">
+                  {inquiryStatusFilter === 'all'
+                    ? 'New quote requests, contact messages, and wholesale leads will appear here automatically.'
+                    : 'Switch filter above to view inquiries in other pipeline stages.'}
+                </p>
               </div>
             ) : (
               <div className="space-y-4">
-                {inquiries.map((inq) => (
-                  <div key={inq.id} className="bg-[#FFFFFF] border border-[#EED9B9] p-5 rounded-xs shadow-xs space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#FAF8F3] pb-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-editorial text-lg text-[#252321] font-medium">{inq.fullName}</h4>
-                          <span className="text-[10px] uppercase tracking-wider font-semibold bg-[#FAF8F3] border border-[#EED9B9] text-[#5E0006] px-2 py-0.5 rounded-xs">
-                            {inq.type}
-                          </span>
+                {filteredInquiries.map((inq) => {
+                  const statusMeta =
+                    INQUIRY_STATUS_OPTIONS.find((o) => o.value === inq.status) || INQUIRY_STATUS_OPTIONS[0];
+                  const isBusy = savingInquiryId === inq.id;
+                  const draftNote = notesDrafts[inq.id] ?? inq.adminNotes ?? '';
+                  const noteDirty = draftNote !== (inq.adminNotes || '');
+
+                  return (
+                    <div key={inq.id} className="bg-[#FFFFFF] border border-[#EED9B9] p-5 rounded-xs shadow-xs space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#FAF8F3] pb-3">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="font-editorial text-lg text-[#252321] font-medium">{inq.fullName}</h4>
+                            <span className="text-[10px] uppercase tracking-wider font-semibold bg-[#FAF8F3] border border-[#EED9B9] text-[#5E0006] px-2 py-0.5 rounded-xs">
+                              {inq.type}
+                            </span>
+                            <span className={`text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-xs ${statusMeta.badgeClass}`}>
+                              {statusMeta.label}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#77716B] mt-0.5">{new Date(inq.createdAt).toLocaleString()}</p>
                         </div>
-                        <p className="text-xs text-[#77716B]">{new Date(inq.createdAt).toLocaleString()}</p>
-                      </div>
 
-                      <div className="flex items-center gap-2">
-                        {inq.phoneOrWhatsApp && (
-                          <a
-                            href={`https://wa.me/${inq.phoneOrWhatsApp.replace(/[^\d]/g, '')}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center bg-[#25D366] hover:bg-[#20ba59] text-white px-3 py-1.5 text-xs font-semibold rounded-xs shadow-xs"
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="sr-only" htmlFor={`inq-status-${inq.id}`}>
+                            Status for {inq.fullName}
+                          </label>
+                          <select
+                            id={`inq-status-${inq.id}`}
+                            value={inq.status}
+                            disabled={isBusy}
+                            onChange={(e) => handleUpdateInquiryStatus(inq.id, e.target.value as InquiryStatus)}
+                            className="bg-[#FAF8F3] border border-[#EED9B9] px-2.5 py-1.5 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
                           >
-                            <MessageCircle className="w-3.5 h-3.5 mr-1" />
-                            <span>WhatsApp Client</span>
+                            {INQUIRY_STATUS_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+
+                          {inq.phoneOrWhatsApp && (
+                            <a
+                              href={`https://wa.me/${inq.phoneOrWhatsApp.replace(/[^\d]/g, '')}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center bg-[#25D366] hover:bg-[#20ba59] text-white px-3 py-1.5 text-xs font-semibold rounded-xs shadow-xs"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5 mr-1" />
+                              <span>WhatsApp</span>
+                            </a>
+                          )}
+
+                          <a
+                            href={`mailto:${inq.email}`}
+                            className="inline-flex items-center bg-[#5E0006] hover:bg-[#9B0F06] text-white px-3 py-1.5 text-xs font-semibold rounded-xs"
+                          >
+                            <Mail className="w-3.5 h-3.5 mr-1" />
+                            <span>Email</span>
                           </a>
-                        )}
 
-                        <a
-                          href={`mailto:${inq.email}`}
-                          className="inline-flex items-center bg-[#5E0006] hover:bg-[#9B0F06] text-white px-3 py-1.5 text-xs font-semibold rounded-xs"
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleDeleteInquiry(inq.id, inq.fullName)}
+                            aria-label={`Delete inquiry from ${inq.fullName}`}
+                            title="Delete Inquiry"
+                            className="inline-flex items-center text-[#D53E0F] hover:bg-[#D53E0F]/10 p-1.5 rounded-xs transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div>
+                          <span className="text-[#77716B] block">Product / SKU:</span>
+                          <span className="font-medium text-[#252321]">{inq.productName || 'General Inquiry'} {inq.sku && `(${inq.sku})`}</span>
+                        </div>
+                        <div>
+                          <span className="text-[#77716B] block">Requested Dimensions:</span>
+                          <span className="font-medium text-[#252321]">{inq.selectedSize || 'To be confirmed'}</span>
+                        </div>
+                        <div>
+                          <span className="text-[#77716B] block">Client Contact:</span>
+                          <span className="font-medium text-[#252321] break-all">{inq.email} {inq.phoneOrWhatsApp && `• ${inq.phoneOrWhatsApp}`}</span>
+                        </div>
+                      </div>
+
+                      {inq.message && (
+                        <div className="p-3 bg-[#FAF8F3] border border-[#EED9B9] rounded-xs text-xs text-[#252321] whitespace-pre-wrap">
+                          {inq.message}
+                        </div>
+                      )}
+
+                      {/* Private Admin Notes */}
+                      <div className="pt-3 border-t border-[#FAF8F3] space-y-2">
+                        <label
+                          htmlFor={`inq-notes-${inq.id}`}
+                          className="block text-[10px] uppercase tracking-wider text-[#77716B] font-semibold"
                         >
-                          <Mail className="w-3.5 h-3.5 mr-1" />
-                          <span>Email</span>
-                        </a>
+                          Private Admin Notes
+                        </label>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <textarea
+                            id={`inq-notes-${inq.id}`}
+                            rows={2}
+                            value={draftNote}
+                            onChange={(e) =>
+                              setNotesDrafts((prev) => ({ ...prev, [inq.id]: e.target.value }))
+                            }
+                            placeholder="Record quoted price, follow-up date, shipping details..."
+                            className="flex-1 bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
+                          />
+                          <button
+                            type="button"
+                            disabled={isBusy || !noteDirty}
+                            onClick={() => handleSaveInquiryNotes(inq.id)}
+                            className="inline-flex items-center justify-center bg-[#5E0006] hover:bg-[#9B0F06] disabled:opacity-40 text-[#FAF8F3] px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-xs transition-colors shrink-0 cursor-pointer"
+                          >
+                            <Save className="w-3.5 h-3.5 mr-1.5" />
+                            <span>Save Notes</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                      <div>
-                        <span className="text-[#77716B] block">Product / SKU:</span>
-                        <span className="font-medium text-[#252321]">{inq.productName || 'General Inquiry'} {inq.sku && `(${inq.sku})`}</span>
-                      </div>
-                      <div>
-                        <span className="text-[#77716B] block">Requested Dimensions:</span>
-                        <span className="font-medium text-[#252321]">{inq.selectedSize || 'To be confirmed'}</span>
-                      </div>
-                      <div>
-                        <span className="text-[#77716B] block">Client Contact:</span>
-                        <span className="font-medium text-[#252321]">{inq.email} {inq.phoneOrWhatsApp && `• ${inq.phoneOrWhatsApp}`}</span>
-                      </div>
-                    </div>
-
-                    {inq.message && (
-                      <div className="p-3 bg-[#FAF8F3] border border-[#EED9B9] rounded-xs text-xs text-[#252321] whitespace-pre-wrap">
-                        {inq.message}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1019,7 +1335,7 @@ export function AdminPage() {
                   Cloud Database Sync
                 </h2>
                 <p className="text-xs text-[#77716B] leading-relaxed">
-                  Your store is connected to Firebase Firestore and Firebase Storage. Click below to synchronize all existing Afghan rug collections and carpets directly into your live database.
+                  Your store is connected to Firebase Firestore and secured with verified Google Sign-In admin rules. Click below to synchronize all initial carpet collections and designs into your live database if needed.
                 </p>
               </div>
 
@@ -1030,11 +1346,11 @@ export function AdminPage() {
                 </div>
                 <div className="flex items-center gap-2 text-[#252321]">
                   <CheckCircle2 className="w-4 h-4 text-[#25D366]" />
-                  <span className="font-medium">Cloudflare Pages Live Edge Hosting</span>
+                  <span className="font-medium">Google-Restricted Admin Security Active</span>
                 </div>
                 <div className="flex items-center gap-2 text-[#252321]">
                   <CheckCircle2 className="w-4 h-4 text-[#25D366]" />
-                  <span className="font-medium">Mobile Camera Upload Support Active</span>
+                  <span className="font-medium">Mobile Gallery & Camera Upload Active</span>
                 </div>
               </div>
 
@@ -1132,13 +1448,32 @@ export function AdminPage() {
                   </label>
                   <select
                     value={productForm.availabilityStatus}
-                    onChange={(e) => setProductForm({ ...productForm, availabilityStatus: e.target.value as any })}
+                    onChange={(e) => setProductForm({ ...productForm, availabilityStatus: e.target.value as AvailabilityStatus })}
                     className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3.5 py-2.5 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
                   >
                     <option value="in_stock">In Stock (Ready to Deliver)</option>
                     <option value="upon_inquiry">Available Upon Inquiry</option>
                     <option value="made_to_order">Custom Made to Order</option>
+                    <option value="reserved">Reserved</option>
+                    <option value="sold">Sold</option>
                   </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="inline-flex items-center gap-2.5 bg-[#FAF8F3] border border-[#EED9B9] px-3.5 py-2.5 rounded-xs cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={productForm.featured}
+                      onChange={(e) => setProductForm({ ...productForm, featured: e.target.checked })}
+                      className="w-4 h-4 accent-[#5E0006]"
+                    />
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[#252321]">
+                      Feature on Homepage
+                    </span>
+                    <span className="text-[11px] text-[#77716B]">
+                      Pin this carpet to the homepage Featured Rugs gallery
+                    </span>
+                  </label>
                 </div>
               </div>
 

@@ -14,6 +14,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs';
 import { GeometricDivider } from '../components/GeometricDivider';
 import { BUSINESS_CONFIG } from '../config/business';
 import { GeneralContactData } from '../types';
+import { catalogService } from '../services/catalogService';
 import { Mail, Phone, MessageCircle, Send, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
 
 export function ContactPage() {
@@ -66,6 +67,17 @@ export function ContactPage() {
     if (!validate()) return;
 
     setIsSubmitting(true);
+
+    catalogService
+      .recordInquiry({
+        type: 'contact',
+        fullName: formData.fullName.trim(),
+        email: formData.email.trim(),
+        phoneOrWhatsApp: formData.phone?.trim() || undefined,
+        message: [formData.subject?.trim(), formData.message.trim()].filter(Boolean).join('\n\n'),
+      })
+      .catch((err) => console.warn('Contact inquiry record note:', err));
+
     setTimeout(() => {
       setIsSubmitting(false);
       setSubmittedSummary(generateWhatsAppMessage());

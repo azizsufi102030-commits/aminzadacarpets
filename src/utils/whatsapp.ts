@@ -17,6 +17,14 @@ export interface ProductInquiryParams {
   productUrl?: string;
 }
 
+export interface WishlistInquiryItem {
+  name: string;
+  sku: string;
+  collectionName: string;
+  selectedSize?: string;
+  slug: string;
+}
+
 /**
  * Builds the exact compliant WhatsApp inquiry URL for an individual carpet product.
  */
@@ -51,11 +59,40 @@ export function buildProductWhatsAppUrl(params: ProductInquiryParams): string {
 
   const fullMessage = messageLines.join('\n');
   const encodedMessage = encodeURIComponent(fullMessage);
-
-  // Ensure no spaces or '+' in the digits
   const cleanDigits = BUSINESS_CONFIG.whatsappDigits.replace(/[^\d]/g, '');
 
   return `https://wa.me/${cleanDigits}?text=${encodedMessage}`;
+}
+
+/**
+ * Builds a consolidated WhatsApp inquiry URL for multiple saved wishlist rugs.
+ */
+export function buildWishlistWhatsAppUrl(items: WishlistInquiryItem[], origin?: string): string {
+  const cleanDigits = BUSINESS_CONFIG.whatsappDigits.replace(/[^\d]/g, '');
+  const baseOrigin = origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
+
+  const itemBlocks = items.map((item, idx) => {
+    const sizeText = item.selectedSize?.trim() || 'Size to be confirmed';
+    const url = baseOrigin ? `${baseOrigin}/products/${item.slug}` : `/products/${item.slug}`;
+    return [
+      `${idx + 1}. ${item.name} (${item.sku})`,
+      `   Collection: ${item.collectionName}`,
+      `   Preferred Size: ${sizeText}`,
+      `   Link: ${url}`,
+    ].join('\n');
+  });
+
+  const messageLines = [
+    `Hello ${BUSINESS_CONFIG.name},`,
+    '',
+    `I have saved ${items.length} ${items.length === 1 ? 'carpet' : 'carpets'} on your website and would like to inquire about availability, confirmed dimensions, and pricing:`,
+    '',
+    ...itemBlocks,
+    '',
+    'Thank you.',
+  ];
+
+  return `https://wa.me/${cleanDigits}?text=${encodeURIComponent(messageLines.join('\n'))}`;
 }
 
 /**

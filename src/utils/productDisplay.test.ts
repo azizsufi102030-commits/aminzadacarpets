@@ -50,8 +50,41 @@ test('getProductDisplayHeading appends concrete dimensions without duplicating i
 });
 
 test('getAvailabilityBadge maps availability statuses consistently', () => {
-  assert.deepEqual(getAvailabilityBadge('in_stock'), { label: 'In Stock', isInStock: true });
-  assert.deepEqual(getAvailabilityBadge('upon_inquiry'), { label: 'Inquire', isInStock: false });
+  assert.deepEqual(getAvailabilityBadge('in_stock'), {
+    label: 'In Stock',
+    isInStock: true,
+    isSold: false,
+    isReserved: false,
+    badgeClass: 'bg-[#252321]/90 text-[#FAF8F3]',
+  });
+  assert.deepEqual(getAvailabilityBadge('upon_inquiry'), {
+    label: 'Inquire',
+    isInStock: false,
+    isSold: false,
+    isReserved: false,
+    badgeClass: 'bg-[#252321]/85 text-[#FAF8F3]',
+  });
+  assert.deepEqual(getAvailabilityBadge('made_to_order'), {
+    label: 'Made to Order',
+    isInStock: false,
+    isSold: false,
+    isReserved: false,
+    badgeClass: 'bg-[#5E0006]/90 text-[#FAF8F3]',
+  });
+  assert.deepEqual(getAvailabilityBadge('reserved'), {
+    label: 'Reserved',
+    isInStock: false,
+    isSold: false,
+    isReserved: true,
+    badgeClass: 'bg-[#77716B] text-[#FAF8F3]',
+  });
+  assert.deepEqual(getAvailabilityBadge('sold'), {
+    label: 'Sold',
+    isInStock: false,
+    isSold: true,
+    isReserved: false,
+    badgeClass: 'bg-[#252321] text-[#FAF8F3]',
+  });
 });
 
 test('getCollectionCountLabel pluralizes design counts accurately', () => {

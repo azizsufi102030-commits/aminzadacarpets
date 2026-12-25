@@ -4,7 +4,7 @@
  * Shared formatting utilities for product & collection gallery views.
  */
 
-import { Product } from '../types';
+import { AvailabilityStatus, Product } from '../types';
 
 export function getPrimaryDimensions(
   product: Pick<Product, 'dimensions' | 'availableSizes'>
@@ -27,14 +27,56 @@ export function isConcreteDimension(value: string): boolean {
   return /\d+\s*[x×]\s*\d+/i.test(trimmed) || /\d+\s*(cm|mm|m|ft|in|'|")/i.test(trimmed);
 }
 
-export function getAvailabilityBadge(status: Product['availabilityStatus']): {
+export function getAvailabilityBadge(status: AvailabilityStatus | null | undefined): {
   label: string;
   isInStock: boolean;
+  isSold: boolean;
+  isReserved: boolean;
+  badgeClass: string;
 } {
-  if (status === 'in_stock') {
-    return { label: 'In Stock', isInStock: true };
+  if (status === 'sold') {
+    return {
+      label: 'Sold',
+      isInStock: false,
+      isSold: true,
+      isReserved: false,
+      badgeClass: 'bg-[#252321] text-[#FAF8F3]',
+    };
   }
-  return { label: 'Inquire', isInStock: false };
+  if (status === 'reserved') {
+    return {
+      label: 'Reserved',
+      isInStock: false,
+      isSold: false,
+      isReserved: true,
+      badgeClass: 'bg-[#77716B] text-[#FAF8F3]',
+    };
+  }
+  if (status === 'made_to_order') {
+    return {
+      label: 'Made to Order',
+      isInStock: false,
+      isSold: false,
+      isReserved: false,
+      badgeClass: 'bg-[#5E0006]/90 text-[#FAF8F3]',
+    };
+  }
+  if (status === 'in_stock') {
+    return {
+      label: 'In Stock',
+      isInStock: true,
+      isSold: false,
+      isReserved: false,
+      badgeClass: 'bg-[#252321]/90 text-[#FAF8F3]',
+    };
+  }
+  return {
+    label: 'Inquire',
+    isInStock: false,
+    isSold: false,
+    isReserved: false,
+    badgeClass: 'bg-[#252321]/85 text-[#FAF8F3]',
+  };
 }
 
 export function getProductDisplayHeading(

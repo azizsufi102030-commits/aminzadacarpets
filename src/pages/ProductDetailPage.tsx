@@ -19,11 +19,17 @@ import { Breadcrumbs } from '../components/Breadcrumbs';
 import { ProductCard } from '../components/ProductCard';
 import { GeometricDivider } from '../components/GeometricDivider';
 import { buildProductWhatsAppUrl } from '../utils/whatsapp';
-import { getPrimaryDimensions, getProductDisplayHeading } from '../utils/productDisplay';
-import { MessageCircle, FileText, ArrowLeft, ShieldAlert, Check, HelpCircle } from 'lucide-react';
+import {
+  getPrimaryDimensions,
+  getProductDisplayHeading,
+  getAvailabilityBadge,
+} from '../utils/productDisplay';
+import { useWishlist } from '../context/WishlistContext';
+import { MessageCircle, FileText, ArrowLeft, ShieldAlert, Check, HelpCircle, Heart } from 'lucide-react';
 
 export function ProductDetailPage() {
   const catalog = useCatalog();
+  const { isSaved, toggleSaved } = useWishlist();
   const { params } = useRouter();
   const slug = params.slug || '';
   const product = catalog.getProductBySlug(slug);
@@ -86,6 +92,8 @@ export function ProductDetailPage() {
 
   const displayHeading = getProductDisplayHeading(product);
   const primaryDimension = getPrimaryDimensions(product);
+  const availability = getAvailabilityBadge(product.availabilityStatus);
+  const saved = isSaved(product.id);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 space-y-12">
@@ -143,8 +151,8 @@ export function ProductDetailPage() {
             <span className="text-xs uppercase tracking-wider bg-[#FFFFFF] text-[#5E0006] border border-[#EED9B9] px-2.5 py-1 rounded-xs font-medium">
               {product.pattern}
             </span>
-            <span className="text-xs uppercase tracking-wider bg-[#252321] text-[#FAF8F3] px-2.5 py-1 rounded-xs font-medium">
-              {product.availabilityStatus === 'in_stock' ? 'In Stock' : 'Upon Inquiry'}
+            <span className={`text-xs uppercase tracking-wider px-2.5 py-1 rounded-xs font-medium ${availability.badgeClass}`}>
+              {availability.label}
             </span>
           </div>
 
@@ -218,6 +226,20 @@ export function ProductDetailPage() {
               <MessageCircle className="w-4 h-4 mr-2" />
               <span>Inquire on WhatsApp</span>
             </a>
+
+            <button
+              type="button"
+              onClick={() => toggleSaved(product.id, selectedSize || undefined)}
+              aria-pressed={saved}
+              className={`w-full flex items-center justify-center border py-3 px-6 text-xs font-semibold uppercase tracking-widest transition-colors rounded-xs cursor-pointer ${
+                saved
+                  ? 'bg-[#FAF8F3] border-[#5E0006] text-[#5E0006]'
+                  : 'bg-[#FFFFFF] border-[#EED9B9] text-[#252321] hover:border-[#5E0006] hover:text-[#5E0006]'
+              }`}
+            >
+              <Heart className={`w-4 h-4 mr-2 ${saved ? 'fill-current' : ''}`} />
+              <span>{saved ? 'Saved to Wishlist' : 'Save to Wishlist'}</span>
+            </button>
 
             <Link
               href={quoteUrl}
@@ -318,7 +340,7 @@ export function ProductDetailPage() {
           <div className="flex justify-between py-2.5 border-b border-[#FAF8F3]">
             <span className="text-[#77716B] uppercase tracking-wider">Availability Status</span>
             <span className="text-[#5E0006] font-medium uppercase tracking-wider">
-              {product.availabilityStatus === 'in_stock' ? 'In Stock' : 'Available Upon Inquiry'}
+              {availability.label}
             </span>
           </div>
 

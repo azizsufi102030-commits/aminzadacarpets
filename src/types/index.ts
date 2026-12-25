@@ -4,6 +4,13 @@
 
 export type ImageRole = 'front' | 'back' | 'near' | 'detail';
 
+export type AvailabilityStatus =
+  | 'in_stock'
+  | 'upon_inquiry'
+  | 'made_to_order'
+  | 'reserved'
+  | 'sold';
+
 export interface ProductImage {
   role: ImageRole;
   url: string;
@@ -32,7 +39,8 @@ export interface Product {
   primaryColors: string[];
   pattern: string;
   intendedUse: string | null;
-  availabilityStatus: 'in_stock' | 'upon_inquiry' | 'made_to_order' | null;
+  availabilityStatus: AvailabilityStatus | null;
+  featured?: boolean;
   price: number | null;
   showPrice: boolean;
   // Four independent images required: front, back, near, detail
@@ -62,6 +70,7 @@ export interface CatalogFilterOptions {
   pattern?: string;
   color?: string;
   size?: string;
+  availabilityStatus?: string;
   sortBy?: 'name-asc' | 'name-desc' | 'newest';
 }
 
@@ -100,6 +109,8 @@ export interface QuoteRequestData {
   preferredChannel: 'email' | 'whatsapp';
 }
 
+export type InquiryStatus = 'new' | 'contacted' | 'quoted' | 'closed';
+
 export interface InquiryRecord {
   id: string;
   type: 'quote' | 'contact' | 'wholesale';
@@ -112,6 +123,8 @@ export interface InquiryRecord {
   selectedSize?: string;
   quantity?: string;
   message?: string;
-  status: 'new' | 'contacted' | 'quoted' | 'closed';
+  adminNotes?: string;
+  status: InquiryStatus;
   createdAt: string;
+  updatedAt?: string;
 }

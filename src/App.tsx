@@ -7,6 +7,9 @@ import React, { useEffect } from 'react';
 import { RouterProvider, useRouter, parseRoute } from './router/Router';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { WishlistProvider } from './context/WishlistContext';
+import { WishlistDrawer } from './components/WishlistDrawer';
 
 // Pages
 import { HomePage } from './pages/HomePage';
@@ -122,14 +125,19 @@ function AppContent() {
         {renderCurrentView()}
       </main>
       <Footer />
+      <WishlistDrawer />
     </div>
   );
 }
 
 export default function App() {
   return (
-    <RouterProvider>
-      <AppContent />
-    </RouterProvider>
+    <ErrorBoundary>
+      <RouterProvider>
+        <WishlistProvider>
+          <AppContent />
+        </WishlistProvider>
+      </RouterProvider>
+    </ErrorBoundary>
   );
 }

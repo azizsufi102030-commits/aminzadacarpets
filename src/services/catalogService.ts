@@ -9,7 +9,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { COLLECTIONS_DATA } from '../data/collections';
 import { PRODUCTS_DATA } from '../data/products';
 import { CatalogFilterOptions, Collection, Product, InquiryRecord } from '../types';
-import { db } from './firebase';
+import { db, handleFirestoreError, OperationType } from './firebase';
 import {
   collection,
   doc,
@@ -18,8 +18,19 @@ import {
   deleteDoc,
   onSnapshot,
   query,
-  orderBy
+  orderBy,
+  limit as firestoreLimit
 } from 'firebase/firestore';
+
+function stripUndefined<T extends Record<string, any>>(obj: T): T {
+  const result: Record<string, any> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value !== undefined) {
+      result[key] = value;
+    }
+  }
+  return result as T;
+}
 
 export interface ICatalogRepository {
   getAllProducts(): Product[];
@@ -196,11 +207,11 @@ class HybridFirestoreCatalogRepository implements ICatalogRepository {
 
   public async saveProduct(product: Product): Promise<void> {
     const productId = product.id || `prod_${Date.now()}`;
-    const cleanProduct: Product = {
+    const cleanProduct: Product = stripUndefined({
       ...product,
       id: productId,
       updatedAt: new Date().toISOString()
-    };
+    });
 
     // Update in-memory cache immediately
     const idx = this.products.findIndex((p) => p.id === productId || p.slug === cleanProduct.slug);
@@ -220,8 +231,7 @@ class HybridFirestoreCatalogRepository implements ICatalogRepository {
     try {
       await setDoc(doc(db, 'products', productId), cleanProduct);
     } catch (remoteErr) {
-      console.error('Failed to write to remote Firestore:', remoteErr);
-      throw remoteErr;
+      handleFirestoreError(remoteErr, OperationType.WRITE, `products/${productId}`);
     }
   }
 
@@ -278,10 +288,9 @@ class HybridFirestoreCatalogRepository implements ICatalogRepository {
     this.notify();
 
     try {
-      await setDoc(doc(db, 'collections', colId), cleanCol);
+      await setDoc(doc(db, 'collections', colId), stripUndefined(cleanCol));
     } catch (remoteErr) {
-      console.error('Failed to write collection to remote Firestore:', remoteErr);
-      throw remoteErr;
+      handleFirestoreError(remoteErr, OperationType.WRITE, `collections/${colId}`);
     }
   }
 
@@ -318,27 +327,31 @@ class HybridFirestoreCatalogRepository implements ICatalogRepository {
   // ================= INQUIRIES & QUOTE LEADS =================
 
   public async recordInquiry(
-    inquiryData: Omit<InquiryRecord, 'id' | 'createdAt' | 'status'>
+    inquiryData: Omit<InquiryRecord, 'id' | 'createdAt' | 'status' | 'adminNotes' | 'updatedAt'>
   ): Promise<string> {
     const id = `inq_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const record: InquiryRecord = {
+    const record = stripUndefined({
       ...inquiryData,
       id,
-      status: 'new',
+      status: 'new' as const,
       createdAt: new Date().toISOString()
-    };
+    });
 
     try {
       await setDoc(doc(db, 'inquiries', id), record);
     } catch (err) {
-      console.warn('Could not save inquiry to remote Firestore:', err);
+      handleFirestoreError(err, OperationType.CREATE, `inquiries/${id}`);
     }
     return id;
   }
 
   public async getAllInquiries(): Promise<InquiryRecord[]> {
     try {
-      const q = query(collection(db, 'inquiries'), orderBy('createdAt', 'desc'));
+      const q = query(
+        collection(db, 'inquiries'),
+        orderBy('createdAt', 'desc'),
+        firestoreLimit(250)
+      );
       const snapshot = await getDocs(q);
       const items: InquiryRecord[] = [];
       snapshot.forEach((snap) => {
@@ -354,12 +367,31 @@ class HybridFirestoreCatalogRepository implements ICatalogRepository {
     }
   }
 
+  public async updateInquiry(
+    id: string,
+    patch: Partial<Pick<InquiryRecord, 'status' | 'adminNotes'>>
+  ): Promise<void> {
+    const payload = stripUndefined({
+      ...patch,
+      updatedAt: new Date().toISOString()
+    });
+    try {
+      await setDoc(doc(db, 'inquiries', id), payload, { merge: true });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `inquiries/${id}`);
+    }
+  }
+
   public async updateInquiryStatus(id: string, status: InquiryRecord['status']): Promise<void> {
-    await setDoc(doc(db, 'inquiries', id), { status }, { merge: true });
+    return this.updateInquiry(id, { status });
   }
 
   public async deleteInquiry(id: string): Promise<void> {
-    await deleteDoc(doc(db, 'inquiries', id));
+    try {
+      await deleteDoc(doc(db, 'inquiries', id));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `inquiries/${id}`);
+    }
   }
 
   // ================= PUBLIC QUERIES =================
@@ -433,11 +465,22 @@ class HybridFirestoreCatalogRepository implements ICatalogRepository {
     if (filters.size && filters.size !== 'all') {
       const targetSize = filters.size.toLowerCase();
       result = result.filter(
-        (p) => p.availableSizes && p.availableSizes.some((s) => s.toLowerCase().includes(targetSize))
+        (p) =>
+          (p.availableSizes && p.availableSizes.some((s) => s.toLowerCase().includes(targetSize))) ||
+          (p.dimensions && p.dimensions.toLowerCase().includes(targetSize))
       );
     }
 
-    // 6. Sorting
+    // 6. Availability Status Filter
+    if (filters.availabilityStatus && filters.availabilityStatus !== 'all') {
+      const targetStatus = filters.availabilityStatus;
+      result = result.filter((p) => {
+        const current = p.availabilityStatus || 'upon_inquiry';
+        return current === targetStatus;
+      });
+    }
+
+    // 7. Sorting
     if (filters.sortBy === 'name-asc') {
       result.sort((a, b) => a.name.localeCompare(b.name));
     } else if (filters.sortBy === 'name-desc') {
@@ -479,6 +522,26 @@ class HybridFirestoreCatalogRepository implements ICatalogRepository {
 
     return [...sameCollection, ...others].slice(0, limit);
   }
+
+  getFeaturedProducts(limit: number = 6): Product[] {
+    const published = this.getPublishedProducts();
+    const flagged = published.filter((p) => p.featured === true);
+    if (flagged.length > 0) {
+      return flagged.slice(0, limit);
+    }
+    const defaultSlugs = [
+      'heritage-medallion-rug',
+      'afghan-geometric-pattern-rug',
+      'classic-floral-oriental-rug',
+      'deep-burgundy-statement-carpet',
+      'ivory-minimalist-area-rug',
+      'terracotta-heritage-rug',
+    ];
+    const curated = defaultSlugs
+      .map((slug) => published.find((p) => p.slug === slug))
+      .filter((p): p is Product => Boolean(p));
+    return curated.length > 0 ? curated.slice(0, limit) : published.slice(0, limit);
+  }
 }
 
 export const catalogService = new HybridFirestoreCatalogRepository();
@@ -508,13 +571,16 @@ export function useCatalog() {
       getAllCollections: () => catalogService.getAllCollections(),
       getCollectionBySlug: (slug: string) => catalogService.getCollectionBySlug(slug),
       getRelatedProducts: (id: string, limit?: number) => catalogService.getRelatedProducts(id, limit),
+      getFeaturedProducts: (limit?: number) => catalogService.getFeaturedProducts(limit),
       saveProduct: (p: Product) => catalogService.saveProduct(p),
       deleteProduct: (id: string) => catalogService.deleteProduct(id),
       saveCollection: (c: Collection) => catalogService.saveCollection(c),
       deleteCollection: (id: string) => catalogService.deleteCollection(id),
-      recordInquiry: (inq: Omit<InquiryRecord, 'id' | 'createdAt' | 'status'>) =>
+      recordInquiry: (inq: Omit<InquiryRecord, 'id' | 'createdAt' | 'status' | 'adminNotes' | 'updatedAt'>) =>
         catalogService.recordInquiry(inq),
       getAllInquiries: () => catalogService.getAllInquiries(),
+      updateInquiry: (id: string, patch: Partial<Pick<InquiryRecord, 'status' | 'adminNotes'>>) =>
+        catalogService.updateInquiry(id, patch),
       updateInquiryStatus: (id: string, status: InquiryRecord['status']) =>
         catalogService.updateInquiryStatus(id, status),
       deleteInquiry: (id: string) => catalogService.deleteInquiry(id),

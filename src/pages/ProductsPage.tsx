@@ -24,6 +24,8 @@ export function ProductsPage() {
   const [selectedCollection, setSelectedCollection] = useState('all');
   const [selectedPattern, setSelectedPattern] = useState('all');
   const [selectedColor, setSelectedColor] = useState('all');
+  const [selectedSize, setSelectedSize] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState('all');
   const [sortBy, setSortBy] = useState<'name-asc' | 'name-desc' | 'newest'>('name-asc');
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
@@ -54,21 +56,50 @@ export function ProductsPage() {
     ];
   }, []);
 
+  const sizeOptions = useMemo(() => {
+    return [
+      { label: 'All Sizes', value: 'all' },
+      { label: '5 x 8 ft', value: '5 x 8' },
+      { label: '6 x 9 ft', value: '6 x 9' },
+      { label: '8 x 10 ft', value: '8 x 10' },
+      { label: '9 x 12 ft', value: '9 x 12' },
+      { label: '200 x 300 cm', value: '200 x 300' },
+      { label: '250 x 350 cm', value: '250 x 350' },
+      { label: '300 x 400 cm', value: '300 x 400' },
+      { label: 'Runner', value: 'runner' },
+    ];
+  }, []);
+
+  const statusOptions = useMemo(() => {
+    return [
+      { label: 'All Statuses', value: 'all' },
+      { label: 'In Stock', value: 'in_stock' },
+      { label: 'Upon Inquiry', value: 'upon_inquiry' },
+      { label: 'Made to Order', value: 'made_to_order' },
+      { label: 'Reserved', value: 'reserved' },
+      { label: 'Sold', value: 'sold' },
+    ];
+  }, []);
+
   const filteredProducts = useMemo(() => {
     return catalog.searchProducts({
       query: searchQuery,
       collectionId: selectedCollection,
       pattern: selectedPattern,
       color: selectedColor,
+      size: selectedSize,
+      availabilityStatus: selectedStatus,
       sortBy: sortBy
     });
-  }, [catalog, searchQuery, selectedCollection, selectedPattern, selectedColor, sortBy]);
+  }, [catalog, searchQuery, selectedCollection, selectedPattern, selectedColor, selectedSize, selectedStatus, sortBy]);
 
   const hasActiveFilters = 
     searchQuery.trim().length > 0 ||
     selectedCollection !== 'all' ||
     selectedPattern !== 'all' ||
     selectedColor !== 'all' ||
+    selectedSize !== 'all' ||
+    selectedStatus !== 'all' ||
     sortBy !== 'name-asc';
 
   const handleResetFilters = () => {
@@ -76,6 +107,8 @@ export function ProductsPage() {
     setSelectedCollection('all');
     setSelectedPattern('all');
     setSelectedColor('all');
+    setSelectedSize('all');
+    setSelectedStatus('all');
     setSortBy('name-asc');
   };
 
@@ -94,7 +127,7 @@ export function ProductsPage() {
             All Rugs & Carpets
           </h1>
           <p className="text-xs sm:text-sm text-[#77716B] mt-1.5 font-light">
-            Browse our full 15 provisional carpet models by pattern, hue, and collection.
+            Browse all {allProducts.length} carpet designs by pattern, color, size, availability, and collection.
           </p>
         </div>
 
@@ -116,7 +149,7 @@ export function ProductsPage() {
 
       {/* Filter Controls Bar — Desktop */}
       <div className="hidden md:block bg-[#FFFFFF] border border-[#EED9B9] p-5 rounded-xs space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
           
           {/* Search Box */}
           <div className="lg:col-span-2 relative">
@@ -204,24 +237,63 @@ export function ProductsPage() {
             </select>
           </div>
 
-        </div>
-
-        {/* Secondary Row: Sorting & Reset */}
-        <div className="flex items-center justify-between pt-3 border-t border-[#FAF8F3]">
-          <div className="flex items-center gap-2">
-            <label htmlFor="sort-by" className="text-xs text-[#77716B] font-medium">
-              Sort by:
+          {/* Size Filter */}
+          <div>
+            <label htmlFor="size-filter" className="block text-[11px] uppercase tracking-wider text-[#77716B] font-semibold mb-1">
+              Size
             </label>
             <select
-              id="sort-by"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="bg-[#FAF8F3] border border-[#EED9B9] px-2.5 py-1 text-xs text-[#252321] focus:outline-hidden focus:border-[#5E0006] rounded-xs"
+              id="size-filter"
+              value={selectedSize}
+              onChange={(e) => setSelectedSize(e.target.value)}
+              className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] focus:outline-hidden focus:border-[#5E0006] rounded-xs"
             >
-              <option value="name-asc">Alphabetical (A to Z)</option>
-              <option value="name-desc">Alphabetical (Z to A)</option>
-              <option value="newest">Catalog Order (Newest First)</option>
+              {sizeOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
+          </div>
+
+        </div>
+
+        {/* Secondary Row: Availability, Sorting & Reset */}
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#FAF8F3]">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-2">
+              <label htmlFor="status-filter" className="text-xs text-[#77716B] font-medium">
+                Availability:
+              </label>
+              <select
+                id="status-filter"
+                value={selectedStatus}
+                onChange={(e) => setSelectedStatus(e.target.value)}
+                className="bg-[#FAF8F3] border border-[#EED9B9] px-2.5 py-1 text-xs text-[#252321] focus:outline-hidden focus:border-[#5E0006] rounded-xs"
+              >
+                {statusOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label htmlFor="sort-by" className="text-xs text-[#77716B] font-medium">
+                Sort by:
+              </label>
+              <select
+                id="sort-by"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as any)}
+                className="bg-[#FAF8F3] border border-[#EED9B9] px-2.5 py-1 text-xs text-[#252321] focus:outline-hidden focus:border-[#5E0006] rounded-xs"
+              >
+                <option value="name-asc">Alphabetical (A to Z)</option>
+                <option value="name-desc">Alphabetical (Z to A)</option>
+                <option value="newest">Catalog Order (Newest First)</option>
+              </select>
+            </div>
           </div>
 
           {hasActiveFilters && (
@@ -327,6 +399,42 @@ export function ProductsPage() {
                   className="w-full bg-[#FFFFFF] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs"
                 >
                   {colorOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Mobile Size */}
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[#77716B] font-semibold mb-1">
+                  Size
+                </label>
+                <select
+                  value={selectedSize}
+                  onChange={(e) => setSelectedSize(e.target.value)}
+                  className="w-full bg-[#FFFFFF] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs"
+                >
+                  {sizeOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Mobile Availability */}
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[#77716B] font-semibold mb-1">
+                  Availability
+                </label>
+                <select
+                  value={selectedStatus}
+                  onChange={(e) => setSelectedStatus(e.target.value)}
+                  className="w-full bg-[#FFFFFF] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs"
+                >
+                  {statusOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>

@@ -2,96 +2,128 @@
   "entities": {
     "Product": {
       "title": "Product",
-      "description": "Carpet or rug catalog item with specifications, 4-perspective images, and availability status.",
+      "description": "Carpet or rug catalog item with specifications, 4-perspective images, featured flag, and availability status.",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "slug": { "type": "string" },
-        "sku": { "type": "string" },
-        "collectionId": { "type": "string" },
-        "collectionName": { "type": "string" },
-        "pattern": { "type": "string" },
-        "shortDescription": { "type": "string" },
-        "fullDescription": { "type": "string" },
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "slug": { "type": "string", "maxLength": 200 },
+        "sku": { "type": "string", "maxLength": 100 },
+        "collectionId": { "type": "string", "maxLength": 128 },
+        "collectionName": { "type": "string", "maxLength": 200 },
+        "pattern": { "type": "string", "maxLength": 240 },
+        "shortDescription": { "type": "string", "maxLength": 1000 },
+        "fullDescription": { "type": "string", "maxLength": 6000 },
+        "dimensions": { "type": "string", "maxLength": 200 },
         "primaryColors": { "type": "array" },
         "availableSizes": { "type": "array" },
-        "quality": { "type": "string" },
-        "materials": { "type": "string" },
-        "pileType": { "type": "string" },
-        "washingType": { "type": "string" },
-        "countryOfOrigin": { "type": "string" },
-        "availabilityStatus": { "type": "string" },
+        "quality": { "type": "string", "maxLength": 300 },
+        "materials": { "type": "string", "maxLength": 300 },
+        "pileType": { "type": "string", "maxLength": 300 },
+        "washingType": { "type": "string", "maxLength": 300 },
+        "countryOfOrigin": { "type": "string", "maxLength": 300 },
+        "constructionMethod": { "type": "string", "maxLength": 300 },
+        "intendedUse": { "type": "string", "maxLength": 400 },
+        "availabilityStatus": {
+          "type": "string",
+          "enum": ["in_stock", "upon_inquiry", "made_to_order", "reserved", "sold"]
+        },
+        "featured": { "type": "boolean" },
+        "price": { "type": "number" },
+        "showPrice": { "type": "boolean" },
         "images": { "type": "array" },
-        "isFeatured": { "type": "boolean" },
-        "updatedAt": { "type": "string" }
+        "seoTitle": { "type": "string", "maxLength": 240 },
+        "seoDescription": { "type": "string", "maxLength": 600 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
       },
-      "required": ["id", "name", "slug", "sku", "collectionId", "collectionName"]
+      "required": ["id", "name", "slug", "sku", "collectionId", "collectionName", "published"]
     },
     "Collection": {
       "title": "Collection",
       "description": "Carpet design collection grouping rugs by aesthetic tradition or regional weave heritage.",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "slug": { "type": "string" },
-        "shortDescription": { "type": "string" },
-        "editorialDescription": { "type": "string" },
-        "coverImage": { "type": "string" },
-        "carpetCount": { "type": "number" },
-        "updatedAt": { "type": "string" }
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "slug": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "coverImage": { "type": "string", "maxLength": 350000 },
+        "relatedProductIds": { "type": "array" },
+        "seoTitle": { "type": "string", "maxLength": 240 },
+        "seoDescription": { "type": "string", "maxLength": 600 },
+        "published": { "type": "boolean" }
       },
-      "required": ["id", "name", "slug", "name"]
+      "required": ["id", "name", "slug", "published"]
     },
     "Inquiry": {
       "title": "Inquiry",
-      "description": "Formal quotation or customer message submitted via the website.",
+      "description": "Customer quote, contact, or wholesale inquiry submitted via the storefront.",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "type": { "type": "string" },
-        "productName": { "type": "string" },
-        "sku": { "type": "string" },
-        "selectedSize": { "type": "string" },
-        "fullName": { "type": "string" },
-        "email": { "type": "string" },
-        "phoneOrWhatsApp": { "type": "string" },
-        "notes": { "type": "string" },
-        "status": { "type": "string" },
-        "createdAt": { "type": "string" }
+        "id": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["quote", "contact", "wholesale"] },
+        "fullName": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phoneOrWhatsApp": { "type": "string", "maxLength": 80 },
+        "productName": { "type": "string", "maxLength": 240 },
+        "sku": { "type": "string", "maxLength": 100 },
+        "collectionName": { "type": "string", "maxLength": 200 },
+        "selectedSize": { "type": "string", "maxLength": 200 },
+        "quantity": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "maxLength": 4000 },
+        "adminNotes": { "type": "string", "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["new", "contacted", "quoted", "closed"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
       },
-      "required": ["fullName", "email"]
+      "required": ["id", "type", "fullName", "email", "status", "createdAt"]
     },
     "Settings": {
       "title": "Settings",
       "description": "Store contact details and business configurations.",
       "type": "object",
       "properties": {
-        "whatsappDisplay": { "type": "string" },
-        "whatsappDigits": { "type": "string" },
-        "telephoneDisplay": { "type": "string" },
-        "telephoneDial": { "type": "string" },
-        "email": { "type": "string" }
+        "whatsappDisplay": { "type": "string", "maxLength": 80 },
+        "whatsappDigits": { "type": "string", "maxLength": 40 },
+        "telephoneDisplay": { "type": "string", "maxLength": 80 },
+        "telephoneDial": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 200 }
       }
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin account entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "addedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["email", "role"]
     }
   },
   "firestore": {
     "/products/{productId}": {
       "schema": "Product",
-      "description": "Public catalog of carpets and rugs with live status."
+      "description": "Public catalog of carpets and rugs; admin-only writes."
     },
     "/collections/{collectionId}": {
       "schema": "Collection",
-      "description": "Carpet collections grouping designs."
+      "description": "Carpet collections grouping designs; admin-only writes."
     },
     "/inquiries/{inquiryId}": {
       "schema": "Inquiry",
-      "description": "Customer quote requests and inquiries."
+      "description": "Customer quote/contact/wholesale inquiries; public create, admin-only read/update/delete."
     },
     "/settings/{settingId}": {
       "schema": "Settings",
-      "description": "Global store and contact settings."
+      "description": "Global store settings; public read, admin-only write."
+    },
+    "/admins/{adminUid}": {
+      "schema": "AdminUser",
+      "description": "Admin role documents; admin-only read/write."
     }
   }
 }

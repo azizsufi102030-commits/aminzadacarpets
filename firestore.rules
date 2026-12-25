@@ -1,37 +1,228 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Global safety catch-all: deny all unmatched
+
+    // Pillar 1: Global safety catch-all — deny everything by default
     match /{document=**} {
       allow read, write: if false;
     }
 
+    // Core primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
     function isValidId(id) {
-      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string
+        && id.size() > 0
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    // Public carpet catalog: accessible to storefront and admin dashboard
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAllowlistedAdmin() {
+      return isVerifiedEmail()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'abdulazizsufi2002@gmail.com',
+          'zabiullah.aminyar22@gmail.com'
+        ];
+    }
+
+    function isAdmin() {
+      return isAllowlistedAdmin()
+        || (
+          isVerifiedEmail()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data)
+        || data[key] == null
+        || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isBoundedStringList(listVal, maxItems) {
+      return listVal is list
+        && listVal.size() <= maxItems
+        && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    // Validation Blueprint: Product
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'name', 'slug', 'sku', 'collectionId', 'collectionName', 'published'])
+        && data.keys().hasOnly([
+          'id', 'name', 'slug', 'sku', 'collectionId', 'collectionName',
+          'shortDescription', 'fullDescription', 'dimensions', 'availableSizes',
+          'quality', 'materials', 'washingType', 'pileType', 'countryOfOrigin',
+          'constructionMethod', 'primaryColors', 'pattern', 'intendedUse',
+          'availabilityStatus', 'featured', 'price', 'showPrice', 'images',
+          'seoTitle', 'seoDescription', 'createdAt', 'updatedAt', 'published'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.slug is string && data.slug.size() > 0 && data.slug.size() <= 200
+        && data.sku is string && data.sku.size() > 0 && data.sku.size() <= 100
+        && isValidId(data.collectionId)
+        && data.collectionName is string && data.collectionName.size() <= 200
+        && data.published is bool
+        && isOptionalString(data, 'shortDescription', 1000)
+        && isOptionalString(data, 'fullDescription', 6000)
+        && isOptionalString(data, 'dimensions', 200)
+        && (!('availableSizes' in data) || isBoundedStringList(data.availableSizes, 25))
+        && isOptionalString(data, 'quality', 300)
+        && isOptionalString(data, 'materials', 300)
+        && isOptionalString(data, 'washingType', 300)
+        && isOptionalString(data, 'pileType', 300)
+        && isOptionalString(data, 'countryOfOrigin', 300)
+        && isOptionalString(data, 'constructionMethod', 300)
+        && (!('primaryColors' in data) || isBoundedStringList(data.primaryColors, 20))
+        && isOptionalString(data, 'pattern', 240)
+        && isOptionalString(data, 'intendedUse', 400)
+        && (
+          !('availabilityStatus' in data)
+          || data.availabilityStatus == null
+          || data.availabilityStatus in ['in_stock', 'upon_inquiry', 'made_to_order', 'reserved', 'sold']
+        )
+        && (!('featured' in data) || data.featured is bool)
+        && (!('price' in data) || data.price == null || data.price is number)
+        && (!('showPrice' in data) || data.showPrice is bool)
+        && (!('images' in data) || (data.images is list && data.images.size() >= 1 && data.images.size() <= 8))
+        && isOptionalString(data, 'seoTitle', 240)
+        && isOptionalString(data, 'seoDescription', 600)
+        && isOptionalString(data, 'createdAt', 64)
+        && isOptionalString(data, 'updatedAt', 64);
+    }
+
+    // Validation Blueprint: Collection
+    function isValidCollection(data) {
+      return data.keys().hasAll(['id', 'name', 'slug', 'published'])
+        && data.keys().hasOnly([
+          'id', 'name', 'slug', 'description', 'coverImage',
+          'relatedProductIds', 'seoTitle', 'seoDescription', 'published'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.slug is string && data.slug.size() > 0 && data.slug.size() <= 200
+        && data.published is bool
+        && isOptionalString(data, 'description', 2000)
+        && isOptionalString(data, 'coverImage', 350000)
+        && (!('relatedProductIds' in data) || isBoundedStringList(data.relatedProductIds, 200))
+        && isOptionalString(data, 'seoTitle', 240)
+        && isOptionalString(data, 'seoDescription', 600);
+    }
+
+    // Validation Blueprint: Settings
+    function isValidSetting(data) {
+      return data.keys().hasOnly([
+          'whatsappDisplay', 'whatsappDigits', 'telephoneDisplay',
+          'telephoneDial', 'email'
+        ])
+        && isOptionalString(data, 'whatsappDisplay', 80)
+        && isOptionalString(data, 'whatsappDigits', 40)
+        && isOptionalString(data, 'telephoneDisplay', 80)
+        && isOptionalString(data, 'telephoneDial', 40)
+        && isOptionalString(data, 'email', 200);
+    }
+
+    // Validation Blueprint: Inquiry (strict public create + admin updates)
+    function isValidInquiryFields(data) {
+      return data.keys().hasAll(['id', 'type', 'fullName', 'email', 'status', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'type', 'fullName', 'email', 'phoneOrWhatsApp',
+          'productName', 'sku', 'collectionName', 'selectedSize',
+          'quantity', 'message', 'adminNotes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.type in ['quote', 'contact', 'wholesale']
+        && data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 160
+        && data.email is string && data.email.size() > 3 && data.email.size() <= 200
+        && data.status in ['new', 'contacted', 'quoted', 'closed']
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+        && isOptionalString(data, 'phoneOrWhatsApp', 80)
+        && isOptionalString(data, 'productName', 240)
+        && isOptionalString(data, 'sku', 100)
+        && isOptionalString(data, 'collectionName', 200)
+        && isOptionalString(data, 'selectedSize', 200)
+        && isOptionalString(data, 'quantity', 80)
+        && isOptionalString(data, 'message', 4000)
+        && isOptionalString(data, 'adminNotes', 4000)
+        && isOptionalString(data, 'updatedAt', 64);
+    }
+
+    function isValidInquiryCreate(data) {
+      return isValidInquiryFields(data)
+        && data.status == 'new'
+        && !('adminNotes' in data);
+    }
+
+    // Validation Blueprint: Admin record
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role'])
+        && data.keys().hasOnly(['email', 'role', 'addedAt'])
+        && data.email is string && data.email.size() > 3 && data.email.size() <= 200
+        && data.role == 'admin'
+        && isOptionalString(data, 'addedAt', 64);
+    }
+
+    // Public catalog products: public reads, verified admin-only writes
     match /products/{productId} {
-      allow read: if true;
-      allow write: if isValidId(productId);
+      allow list: if true;
+      allow get: if isValidId(productId);
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && incoming().id == productId;
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(productId);
     }
 
-    // Collections: accessible to storefront and admin dashboard
+    // Public collections: public reads, verified admin-only writes
     match /collections/{collectionId} {
-      allow read: if true;
-      allow write: if isValidId(collectionId);
+      allow list: if true;
+      allow get: if isValidId(collectionId);
+      allow create: if isAdmin() && isValidId(collectionId) && isValidCollection(incoming()) && incoming().id == collectionId;
+      allow update: if isAdmin() && isValidId(collectionId) && isValidCollection(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(collectionId);
     }
 
-    // Business & Contact Settings
+    // Store settings: public reads, verified admin-only writes
     match /settings/{settingId} {
-      allow read: if true;
-      allow write: if isValidId(settingId);
+      allow list: if true;
+      allow get: if isValidId(settingId);
+      allow create, update: if isAdmin() && isValidId(settingId) && isValidSetting(incoming());
+      allow delete: if isAdmin() && isValidId(settingId);
     }
 
-    // Inquiries & Quote Requests: customer quote leads
+    // Admin roster: strictly admin-only (prevents privilege escalation)
+    match /admins/{adminUid} {
+      allow get: if isAdmin() && isValidId(adminUid);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(adminUid) && isValidAdminUser(incoming());
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // Customer Inquiries (PII): anyone may submit a valid new inquiry; ONLY verified admins may read/update/delete
     match /inquiries/{inquiryId} {
-      allow read, write: if true;
+      allow create: if isValidId(inquiryId) && isValidInquiryCreate(incoming()) && incoming().id == inquiryId;
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin();
+      allow update: if isAdmin()
+        && isValidId(inquiryId)
+        && isValidInquiryFields(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(inquiryId);
     }
   }
 }

@@ -13,6 +13,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs';
 import { GeometricDivider } from '../components/GeometricDivider';
 import { BUSINESS_CONFIG } from '../config/business';
 import { WholesaleInquiryData } from '../types';
+import { catalogService } from '../services/catalogService';
 import { MessageCircle, Mail, Send, CheckCircle2, AlertCircle, Building2, Briefcase } from 'lucide-react';
 
 export function WholesalePage() {
@@ -86,6 +87,28 @@ export function WholesalePage() {
     if (!validate()) return;
 
     setIsSubmitting(true);
+
+    catalogService
+      .recordInquiry({
+        type: 'wholesale',
+        fullName: formData.fullName.trim(),
+        email: formData.email.trim(),
+        phoneOrWhatsApp: formData.phoneOrWhatsApp?.trim() || undefined,
+        productName: formData.productsOfInterest?.trim() || undefined,
+        selectedSize: formData.preferredSizes?.trim() || undefined,
+        quantity: formData.projectScopeOrQuantity?.trim() || undefined,
+        message: [
+          formData.companyName?.trim() ? `Company: ${formData.companyName.trim()}` : '',
+          formData.country?.trim() ? `Country: ${formData.country.trim()}` : '',
+          `Inquiry Type: ${formData.inquiryType}`,
+          '',
+          formData.message.trim(),
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      })
+      .catch((err) => console.warn('Wholesale inquiry record note:', err));
+
     // Prepare the structured inquiry package
     setTimeout(() => {
       setIsSubmitting(false);

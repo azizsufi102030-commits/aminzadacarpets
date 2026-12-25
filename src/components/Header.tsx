@@ -12,12 +12,14 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useRouter } from '../router/Router';
 import { BUSINESS_CONFIG } from '../config/business';
-import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { Menu, X, ArrowUpRight, Heart } from 'lucide-react';
+import { useWishlist } from '../context/WishlistContext';
 
 export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const { path } = useRouter();
+  const { count: wishlistCount, openDrawer } = useWishlist();
 
   useEffect(() => {
     setMounted(true);
@@ -170,7 +172,7 @@ export function Header() {
             {/* Definitive Brand Logo */}
             <Link
               href="/"
-              className="flex items-center py-1 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#5E0006]"
+              className="flex items-center py-1 shrink-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#5E0006]"
               aria-label="AMINZADA CARPETS — Return to Homepage"
             >
               <img
@@ -181,14 +183,14 @@ export function Header() {
             </Link>
 
             {/* Desktop Navigation Links */}
-            <nav className="hidden lg:flex items-center space-x-7" aria-label="Main Navigation">
+            <nav className="hidden lg:flex items-center space-x-4 xl:space-x-6" aria-label="Main Navigation">
               {navLinks.map((link) => {
                 const isActive = path === link.href || (link.href !== '/' && path.startsWith(link.href));
                 return (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`text-xs uppercase tracking-widest font-medium transition-colors py-2 relative ${
+                    className={`text-[11px] xl:text-xs uppercase tracking-wider xl:tracking-widest font-medium whitespace-nowrap transition-colors py-2 relative ${
                       isActive
                         ? 'text-[#5E0006] font-semibold'
                         : 'text-[#252321] hover:text-[#5E0006]'
@@ -204,18 +206,46 @@ export function Header() {
             </nav>
 
             {/* Desktop Actions */}
-            <div className="hidden lg:flex items-center space-x-4">
+            <div className="hidden lg:flex items-center space-x-3 shrink-0">
+              <button
+                type="button"
+                onClick={openDrawer}
+                aria-label={`Open saved rugs wishlist (${wishlistCount} saved)`}
+                className="relative inline-flex items-center justify-center p-2 text-[#252321] hover:text-[#5E0006] transition-colors cursor-pointer shrink-0"
+                title="Saved Rugs Wishlist"
+              >
+                <Heart className={`w-5 h-5 ${wishlistCount > 0 ? 'fill-[#5E0006] text-[#5E0006]' : ''}`} />
+                {wishlistCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#5E0006] text-[#FAF8F3] text-[10px] font-semibold flex items-center justify-center leading-none">
+                    {wishlistCount}
+                  </span>
+                )}
+              </button>
+
               <Link
                 href="/request-a-quote"
-                className="inline-flex items-center bg-[#5E0006] hover:bg-[#9B0F06] text-[#FAF8F3] px-5 py-2.5 text-xs font-semibold uppercase tracking-widest transition-colors shadow-xs rounded-xs"
+                className="inline-flex items-center whitespace-nowrap bg-[#5E0006] hover:bg-[#9B0F06] text-[#FAF8F3] px-4 xl:px-5 py-2.5 text-xs font-semibold uppercase tracking-wider xl:tracking-widest transition-colors shadow-xs rounded-xs"
               >
                 <span>Request a Quote</span>
-                <ArrowUpRight className="w-3.5 h-3.5 ml-1.5" />
+                <ArrowUpRight className="w-3.5 h-3.5 ml-1.5 shrink-0" />
               </Link>
             </div>
 
             {/* Mobile Menu Button */}
-            <div className="flex items-center space-x-2 lg:hidden">
+            <div className="flex items-center space-x-1.5 lg:hidden">
+              <button
+                type="button"
+                onClick={openDrawer}
+                aria-label={`Open saved rugs wishlist (${wishlistCount} saved)`}
+                className="relative inline-flex items-center justify-center p-2 text-[#252321] hover:text-[#5E0006] transition-colors"
+              >
+                <Heart className={`w-5 h-5 ${wishlistCount > 0 ? 'fill-[#5E0006] text-[#5E0006]' : ''}`} />
+                {wishlistCount > 0 && (
+                  <span className="absolute top-0 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-[#5E0006] text-[#FAF8F3] text-[9px] font-semibold flex items-center justify-center leading-none">
+                    {wishlistCount}
+                  </span>
+                )}
+              </button>
               <Link
                 href="/request-a-quote"
                 className="bg-[#5E0006] text-[#FAF8F3] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider rounded-xs"
