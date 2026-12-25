@@ -367,8 +367,11 @@ export function AdminPage() {
     setIsSaving(true);
     try {
       const col = collections.find((c) => c.id === productForm.collectionId) || collections[0];
-      const slug = editingProduct?.slug || productForm.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
       const id = editingProduct?.id || `prod_${Date.now()}`;
+      const slug =
+        editingProduct?.slug ||
+        productForm.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') ||
+        id;
 
       // Assemble 4 required images
       const fallbackUrl = productForm.images.front || '/assets/aistudio/homepage_hero_showcase_image_b47979ab.webp';
@@ -581,8 +584,9 @@ export function AdminPage() {
       const id = editingCollection?.id || `col_${Date.now()}`;
       const slug =
         editingCollection?.slug ||
-        collectionForm.slug.trim() ||
-        collectionForm.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        collectionForm.slug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/(^-|-$)/g, '') ||
+        collectionForm.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') ||
+        id;
 
       const collectionToSave: Collection = {
         id,
