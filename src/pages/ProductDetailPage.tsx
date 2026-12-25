@@ -27,7 +27,7 @@ import {
 import { useWishlist } from '../context/WishlistContext';
 import { useUnitPreference } from '../context/UnitPreferenceContext';
 import { formatDimensionForUnit, getAlternateUnitDimension } from '../utils/dimensions';
-import { MessageCircle, FileText, ArrowLeft, ShieldAlert, Check, HelpCircle, Heart, Ruler, Share2, Link2 } from 'lucide-react';
+import { MessageCircle, FileText, ArrowLeft, ShieldAlert, Check, HelpCircle, Heart, Ruler, Share2, Link2, Sparkles } from 'lucide-react';
 
 export function ProductDetailPage() {
   const catalog = useCatalog();
@@ -204,7 +204,7 @@ export function ProductDetailPage() {
         </div>
 
         {/* Left Column on Desktop / Center Visual on Mobile & Tablet: Tall 4-Photo Gallery */}
-        <div className="order-2 lg:order-none lg:col-start-1 lg:col-span-6 lg:row-start-1 lg:row-span-2">
+        <div className="order-2 lg:order-none lg:col-start-1 lg:col-span-6 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-28">
           <ProductGallery images={product.images} productName={product.name} />
         </div>
 
@@ -397,6 +397,14 @@ export function ProductDetailPage() {
               </button>
             </div>
 
+            <Link
+              href={`/studio?tab=matcher&rug=${encodeURIComponent(product.name)}`}
+              className="w-full flex items-center justify-center gap-2 bg-[#F4EFE6] border border-[#E6DDD0] hover:border-[#5E0006] text-[#221F1D] hover:text-[#5E0006] py-2.5 px-4 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors rounded-xs"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#5E0006] shrink-0" />
+              <span>Match With My Room (AI Studio)</span>
+            </Link>
+
             {collection && (
               <div className="text-center pt-2">
                 <Link
@@ -456,7 +464,7 @@ export function ProductDetailPage() {
           </div>
 
           <div className="flex justify-between py-2.5 border-b border-[#FAF8F3]">
-            <span className="text-[#77716B] uppercase tracking-wider">Collection Classification</span>
+            <span className="text-[#77716B] uppercase tracking-wider">Collection</span>
             <span className="font-medium text-[#252321]">{product.collectionName}</span>
           </div>
 

@@ -2,43 +2,123 @@
 
 @theme {
   --color-burgundy: #5E0006;
+  --color-burgundy-deep: #430004;
   --color-carpet-red: #9B0F06;
-  --color-terracotta: #D53E0F;
+  --color-terracotta: #C24A22;
   --color-cream: #EED9B9;
+  --color-sand: #E6DDD0;
   --color-ivory: #FAF8F3;
-  --color-charcoal: #252321;
-  --color-stone: #77716B;
+  --color-ivory-soft: #F4EFE6;
+  --color-charcoal: #221F1D;
+  --color-stone: #6F6861;
+  --color-bronze: #8E7351;
 
   --font-serif: "Cormorant Garamond", Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root {
   --brand-burgundy: #5E0006;
+  --brand-burgundy-deep: #430004;
   --brand-red: #9B0F06;
-  --brand-terracotta: #D53E0F;
+  --brand-terracotta: #C24A22;
   --brand-cream: #EED9B9;
+  --brand-sand: #E6DDD0;
   --brand-ivory: #FAF8F3;
-  --brand-charcoal: #252321;
-  --brand-stone: #77716B;
+  --brand-ivory-soft: #F4EFE6;
+  --brand-charcoal: #221F1D;
+  --brand-stone: #6F6861;
+  --brand-bronze: #8E7351;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background-color: #FAF8F3;
-  color: #252321;
+  color: #221F1D;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+h1, h2, h3, .editorial-balance {
+  text-wrap: balance;
 }
 
 .font-editorial {
   font-family: "Cormorant Garamond", Georgia, serif;
 }
 
-/* Subtle geometric borders and patterns */
+.font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle architectural borders and textures */
 .border-heritage {
-  border-color: #EED9B9;
+  border-color: #E6DDD0;
 }
 
 .bg-pattern-subtle {
-  background-image: radial-gradient(rgba(94, 0, 6, 0.04) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-image: radial-gradient(rgba(94, 0, 6, 0.038) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Editorial underline link hover (compositor-only scaleX) */
+.link-editorial {
+  position: relative;
+}
+
+.link-editorial::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.link-editorial:hover::after,
+.link-editorial:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+/* Museum-grade image hover zoom (compositor-only transform) */
+.gallery-image-zoom {
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.group:hover .gallery-image-zoom {
+  transform: scale(1.045);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .gallery-image-zoom,
+  .link-editorial::after {
+    transition: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

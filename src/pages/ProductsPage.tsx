@@ -4,9 +4,7 @@
  * Complies with Section 11:
  * - Search by name and SKU
  * - Collection filter
- * - Pattern / style filter
- * - Color filter
- * - Size filter
+ * - Availability status filter
  * - Alphabetical & Newest sorting
  * - Clear filters button & live count
  * - Mobile filter drawer / collapsible panel
@@ -27,8 +25,6 @@ export function ProductsPage() {
   const { unit, setUnit, openSizeGuide } = useUnitPreference();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCollection, setSelectedCollection] = useState('all');
-  const [selectedPattern, setSelectedPattern] = useState('all');
-  const [selectedColor, setSelectedColor] = useState('all');
   const [selectedSize, setSelectedSize] = useState(() => {
     const params = new URLSearchParams(search);
     return params.get('size') || 'all';
@@ -47,45 +43,7 @@ export function ProductsPage() {
 
   const collections = catalog.getAllCollections();
 
-  // Distinct patterns for filtering
   const allProducts = catalog.getAllProducts();
-  
-  const patternOptions = useMemo(() => {
-    return [
-      { label: 'All Patterns', value: 'all' },
-      { label: 'Central Medallion', value: 'medallion' },
-      { label: 'Geometric & Star', value: 'geometric' },
-      { label: 'Floral & Botanical', value: 'floral' },
-      { label: 'Border Guard', value: 'border' },
-      { label: 'Minimalist & Texture', value: 'linear' },
-    ];
-  }, []);
-
-  const colorOptions = useMemo(() => {
-    return [
-      { label: 'All Colors', value: 'all' },
-      { label: 'Burgundy / Deep Red', value: 'burgundy' },
-      { label: 'Terracotta', value: 'terracotta' },
-      { label: 'Cream / Ivory', value: 'cream' },
-      { label: 'Charcoal / Dark', value: 'charcoal' },
-      { label: 'Neutral / Stone', value: 'stone' },
-    ];
-  }, []);
-
-  const sizeOptions = useMemo(() => {
-    const sizes = [
-      { label: 'All Sizes', value: 'all' },
-      { label: formatDimensionForUnit('5 x 8 ft', unit), value: '5 x 8' },
-      { label: formatDimensionForUnit('6 x 9 ft', unit), value: '6 x 9' },
-      { label: formatDimensionForUnit('8 x 10 ft', unit), value: '8 x 10' },
-      { label: formatDimensionForUnit('9 x 12 ft', unit), value: '9 x 12' },
-      { label: formatDimensionForUnit('200 x 300 cm', unit), value: '200 x 300' },
-      { label: formatDimensionForUnit('250 x 350 cm', unit), value: '250 x 350' },
-      { label: formatDimensionForUnit('300 x 400 cm', unit), value: '300 x 400' },
-      { label: 'Runner', value: 'runner' },
-    ];
-    return sizes;
-  }, [unit]);
 
   const statusOptions = useMemo(() => {
     return [
@@ -102,19 +60,15 @@ export function ProductsPage() {
     return catalog.searchProducts({
       query: searchQuery,
       collectionId: selectedCollection,
-      pattern: selectedPattern,
-      color: selectedColor,
       size: selectedSize,
       availabilityStatus: selectedStatus,
       sortBy: sortBy
     });
-  }, [catalog, searchQuery, selectedCollection, selectedPattern, selectedColor, selectedSize, selectedStatus, sortBy]);
+  }, [catalog, searchQuery, selectedCollection, selectedSize, selectedStatus, sortBy]);
 
   const hasActiveFilters = 
     searchQuery.trim().length > 0 ||
     selectedCollection !== 'all' ||
-    selectedPattern !== 'all' ||
-    selectedColor !== 'all' ||
     selectedSize !== 'all' ||
     selectedStatus !== 'all' ||
     sortBy !== 'name-asc';
@@ -122,8 +76,6 @@ export function ProductsPage() {
   const handleResetFilters = () => {
     setSearchQuery('');
     setSelectedCollection('all');
-    setSelectedPattern('all');
-    setSelectedColor('all');
     setSelectedSize('all');
     setSelectedStatus('all');
     setSortBy('name-asc');
@@ -144,7 +96,7 @@ export function ProductsPage() {
             All Rugs & Carpets
           </h1>
           <p className="text-xs sm:text-sm text-[#77716B] mt-1.5 font-light">
-            Browse all {allProducts.length} carpet designs by pattern, color, size, availability, and collection.
+            Browse all {allProducts.length} carpet designs by name, SKU, availability, and collection.
           </p>
         </div>
 
@@ -207,7 +159,7 @@ export function ProductsPage() {
 
       {/* Filter Controls Bar — Desktop */}
       <div className="hidden md:block bg-[#FFFFFF] border border-[#EED9B9] p-5 rounded-xs space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           
           {/* Search Box */}
           <div className="lg:col-span-2 relative">
@@ -257,63 +209,6 @@ export function ProductsPage() {
             </select>
           </div>
 
-          {/* Pattern Filter */}
-          <div>
-            <label htmlFor="pattern-filter" className="block text-[11px] uppercase tracking-wider text-[#77716B] font-semibold mb-1">
-              Pattern / Style
-            </label>
-            <select
-              id="pattern-filter"
-              value={selectedPattern}
-              onChange={(e) => setSelectedPattern(e.target.value)}
-              className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] focus:outline-hidden focus:border-[#5E0006] rounded-xs"
-            >
-              {patternOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Color Filter */}
-          <div>
-            <label htmlFor="color-filter" className="block text-[11px] uppercase tracking-wider text-[#77716B] font-semibold mb-1">
-              Primary Palette
-            </label>
-            <select
-              id="color-filter"
-              value={selectedColor}
-              onChange={(e) => setSelectedColor(e.target.value)}
-              className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] focus:outline-hidden focus:border-[#5E0006] rounded-xs"
-            >
-              {colorOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Size Filter */}
-          <div>
-            <label htmlFor="size-filter" className="block text-[11px] uppercase tracking-wider text-[#77716B] font-semibold mb-1">
-              Size
-            </label>
-            <select
-              id="size-filter"
-              value={selectedSize}
-              onChange={(e) => setSelectedSize(e.target.value)}
-              className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] focus:outline-hidden focus:border-[#5E0006] rounded-xs"
-            >
-              {sizeOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
         </div>
 
         {/* Secondary Row: Availability, Sorting & Reset */}
@@ -352,6 +247,16 @@ export function ProductsPage() {
                 <option value="newest">Catalog Order (Newest First)</option>
               </select>
             </div>
+            {selectedSize !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setSelectedSize('all')}
+                className="inline-flex items-center gap-1.5 bg-[#FAF8F3] border border-[#5E0006]/40 text-[#5E0006] px-2.5 py-1 text-xs font-medium rounded-xs cursor-pointer"
+              >
+                <span>Size: {formatDimensionForUnit(selectedSize, unit) || selectedSize}</span>
+                <X className="w-3 h-3" />
+              </button>
+            )}
           </div>
 
           {hasActiveFilters && (
@@ -423,60 +328,6 @@ export function ProductsPage() {
                   {collections.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Mobile Pattern */}
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-[#77716B] font-semibold mb-1">
-                  Pattern
-                </label>
-                <select
-                  value={selectedPattern}
-                  onChange={(e) => setSelectedPattern(e.target.value)}
-                  className="w-full bg-[#FFFFFF] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs"
-                >
-                  {patternOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Mobile Color */}
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-[#77716B] font-semibold mb-1">
-                  Palette
-                </label>
-                <select
-                  value={selectedColor}
-                  onChange={(e) => setSelectedColor(e.target.value)}
-                  className="w-full bg-[#FFFFFF] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs"
-                >
-                  {colorOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Mobile Size */}
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-[#77716B] font-semibold mb-1">
-                  Size
-                </label>
-                <select
-                  value={selectedSize}
-                  onChange={(e) => setSelectedSize(e.target.value)}
-                  className="w-full bg-[#FFFFFF] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs"
-                >
-                  {sizeOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
                     </option>
                   ))}
                 </select>

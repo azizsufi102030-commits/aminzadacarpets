@@ -1,308 +1,458 @@
 /**
  * AMINZADA CARPETS — Homepage
- * 
- * Complies with Section 5:
- * - Section A: Hero with editorial typography & geometric accents
- * - Section B: Brand introduction ("A Tradition Woven Into Every Detail")
- * - Section C: Featured collections (6 cards with real counts)
- * - Section D: Featured products (selected from initial catalog)
- * - Section E: Design inspiration ("A Carpet Changes the Feeling of a Room")
- * - Section F: Trade and wholesale ("For Designers, Retailers & Trade Partners")
- * - Section G: Contact banner ("Find the Right Carpet for Your Space")
+ *
+ * Luxury museum-grade editorial storefront integrating:
+ * - Split architectural hero with smooth motion/react reveal
+ * - AI Design Studio highlight showcase (Room Photo Matcher & Carpet Advisor)
+ * - Curated collections & featured rugs galleries
+ * - Heritage craftsmanship & natural dye photography band
+ * - Architectural trade/hospitality banner & direct WhatsApp consultation
  */
 
-import React from 'react';
+import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { Link } from '../router/Router';
-import { catalogService, useCatalog } from '../services/catalogService';
+import { useCatalog } from '../services/catalogService';
 import { ProductCard } from '../components/ProductCard';
 import { CollectionCard } from '../components/CollectionCard';
 import { GeometricDivider } from '../components/GeometricDivider';
-import { BUSINESS_CONFIG } from '../config/business';
 import { buildGeneralWhatsAppUrl } from '../utils/whatsapp';
 import { useStoreSettings } from '../services/settingsService';
-import { ArrowRight, MessageCircle, ShieldCheck, Compass, Sparkles, Sliders } from 'lucide-react';
+import {
+  ArrowRight,
+  MessageCircle,
+  Sparkles,
+  Camera,
+  Ruler,
+  Compass,
+} from 'lucide-react';
+import { useUnitPreference } from '../context/UnitPreferenceContext';
+import editorialHeroFallback from '../assets/images/editorial_hero_atelier_1798210652469.jpg';
+import editorialLoomImage from '../assets/images/editorial_craft_loom_1798210651672.jpg';
+import editorialWoolImage from '../assets/images/editorial_wool_dyes_1798210651594.jpg';
+import editorialDiningImage from '../assets/images/editorial_dining_showcase_1798210653929.jpg';
+
+const EDITORIAL_HERO_FALLBACK = editorialHeroFallback;
+const EDITORIAL_LOOM_IMAGE = editorialLoomImage;
+const EDITORIAL_WOOL_IMAGE = editorialWoolImage;
+const EDITORIAL_DINING_IMAGE = editorialDiningImage;
+
+const EASE_EDITORIAL: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export function HomePage() {
   const catalog = useCatalog();
   const settings = useStoreSettings();
+  const { openSizeGuide } = useUnitPreference();
+  const [heroSrc, setHeroSrc] = useState<string | null>(null);
+
   const collections = catalog.getAllCollections();
-  // Highlight up to 6 featured products (admin-flagged or curated default)
   const allProducts = catalog.getPublishedProducts();
   const featuredProducts = catalog.getFeaturedProducts(6);
-
   const generalWhatsAppUrl = buildGeneralWhatsAppUrl('Website Consultation Request');
 
+  const resolvedHeroImage = heroSrc || settings.heroImageUrl || EDITORIAL_HERO_FALLBACK;
+
   return (
-    <div className="space-y-16 sm:space-y-24 pb-20">
-      
-      {/* SECTION A: HERO */}
-      <section className="relative bg-[#FAF8F3] border-b border-[#EED9B9] overflow-hidden">
-        {/* Subtle decorative background pattern */}
-        <div className="absolute inset-0 bg-pattern-subtle opacity-60 pointer-events-none"></div>
+    <div className="space-y-20 sm:space-y-28 pb-24">
+      {/* SECTION A: ARCHITECTURAL SPLIT HERO */}
+      <section className="relative bg-[#FAF8F3] border-b border-[#E6DDD0] overflow-x-clip">
+        <div className="absolute inset-0 bg-pattern-subtle opacity-70 pointer-events-none" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-28">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-            
-            {/* Left Hero Content */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 border border-[#EED9B9] bg-[#FFFFFF] px-3.5 py-1.5 rounded-xs">
-                <span className="w-2 h-2 rotate-45 bg-[#5E0006]"></span>
-                <span className="text-[11px] uppercase tracking-widest font-semibold text-[#5E0006]">
-                  {settings.heroEyebrow}
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-14 sm:pb-20 lg:pt-16 lg:pb-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left Copy Column */}
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: EASE_EDITORIAL }}
+              className="lg:col-span-5 space-y-6"
+            >
+              <p className="text-[11px] uppercase tracking-[0.24em] font-semibold text-[#5E0006]">
+                {settings.heroEyebrow}
+              </p>
+
+              <h1 className="font-editorial text-5xl sm:text-6xl xl:text-[68px] font-medium tracking-tight text-[#221F1D] leading-[1.03]">
+                {settings.heroHeading}
+                <span className="block italic font-normal text-[#5E0006] mt-1">
+                  {settings.heroHeadingAccent}
                 </span>
-              </div>
-
-              <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-[#252321] leading-[1.12]">
-                {settings.heroHeading} <br />
-                <span className="italic font-normal text-[#5E0006]">{settings.heroHeadingAccent}</span>
               </h1>
 
-              <p className="text-base sm:text-lg text-[#77716B] leading-relaxed max-w-xl font-normal">
+              <p className="text-sm sm:text-base text-[#6F6861] leading-relaxed max-w-md">
                 {settings.heroSubheading}
               </p>
 
-              <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+              <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
                 <Link
                   href="/collections"
-                  className="inline-flex items-center justify-center bg-[#5E0006] hover:bg-[#9B0F06] text-[#FAF8F3] px-7 py-3.5 text-xs font-semibold uppercase tracking-widest transition-colors shadow-xs rounded-xs"
+                  className="inline-flex items-center justify-center whitespace-nowrap bg-[#5E0006] hover:bg-[#9B0F06] text-[#FAF8F3] px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors rounded-xs"
                 >
                   <span>{settings.heroPrimaryCtaLabel}</span>
-                  <ArrowRight className="w-4 h-4 ml-2" />
+                  <ArrowRight className="w-3.5 h-3.5 ml-2 shrink-0" />
                 </Link>
 
                 <Link
-                  href="/wholesale"
-                  className="inline-flex items-center justify-center bg-[#FFFFFF] hover:bg-[#FAF8F3] text-[#252321] hover:text-[#5E0006] border border-[#EED9B9] px-7 py-3.5 text-xs font-semibold uppercase tracking-widest transition-colors rounded-xs"
+                  href="/studio"
+                  className="inline-flex items-center justify-center whitespace-nowrap bg-transparent hover:bg-[#F4EFE6] text-[#221F1D] hover:text-[#5E0006] border border-[#221F1D]/25 hover:border-[#5E0006] px-5 py-3.5 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors rounded-xs"
                 >
-                  <span>{settings.heroSecondaryCtaLabel}</span>
+                  <Sparkles className="w-3.5 h-3.5 mr-2 text-[#5E0006] shrink-0" />
+                  <span>Try AI Room Matcher</span>
                 </Link>
               </div>
 
-              {/* Verified Information Notice */}
-              <div className="pt-4 flex items-center gap-2 text-xs text-[#77716B]">
-                <ShieldCheck className="w-4 h-4 text-[#5E0006] shrink-0" />
-                <span>Transparent specifications & direct WhatsApp inquiry for every design.</span>
+              <div className="pt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-[#6F6861]">
+                <button
+                  type="button"
+                  onClick={() => openSizeGuide('living')}
+                  className="link-editorial inline-flex items-center gap-1.5 hover:text-[#5E0006] transition-colors cursor-pointer"
+                >
+                  <Ruler className="w-3.5 h-3.5 text-[#5E0006]" />
+                  <span>Interactive Size Guide</span>
+                </button>
+                <span className="opacity-40">·</span>
+                <a
+                  href={generalWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="link-editorial inline-flex items-center gap-1.5 hover:text-[#5E0006] transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+                  <span>Direct WhatsApp Desk</span>
+                </a>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Right Hero Visual Banner */}
-            <div className="lg:col-span-5 relative">
-              <div className="relative mx-auto max-w-lg lg:max-w-none bg-[#FFFFFF] p-3 sm:p-4 border-2 border-[#5E0006] shadow-xl">
-                {/* Decorative border frame */}
-                <div className="border border-[#EED9B9] p-2 bg-[#FAF8F3]">
-                  <div className="aspect-[5/4] sm:aspect-[4/3] overflow-hidden relative group">
-                    <img
-                      src={settings.heroImageUrl}
-                      alt="AMINZADA CARPETS — Luxury Afghan Heritage Carpet in Architectural Living Interior"
-                      className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
-                    />
-                  </div>
+            {/* Right Framed Editorial Photography */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.85, delay: 0.1, ease: EASE_EDITORIAL }}
+              className="lg:col-span-7 relative"
+            >
+              <div className="relative bg-[#FFFFFF] p-2.5 sm:p-3.5 border border-[#E6DDD0] shadow-[0_24px_60px_-30px_rgba(34,31,29,0.28)]">
+                <div className="aspect-[16/11] sm:aspect-[16/10] overflow-hidden relative bg-[#F4EFE6]">
+                  <img
+                    src={resolvedHeroImage}
+                    alt="AMINZADA CARPETS — Luxury Afghan Heritage Carpet in Architectural Living Interior"
+                    referrerPolicy="no-referrer"
+                    onError={() => {
+                      if (resolvedHeroImage !== EDITORIAL_HERO_FALLBACK) {
+                        setHeroSrc(EDITORIAL_HERO_FALLBACK);
+                      }
+                    }}
+                    className="w-full h-full object-cover object-center"
+                  />
+                </div>
+                <div className="flex items-center justify-between pt-3 px-1 text-[10px] uppercase tracking-[0.18em] text-[#6F6861]">
+                  <span>Curated Afghan Heritage</span>
+                  <span>Direct Gallery Sourcing</span>
                 </div>
               </div>
-            </div>
-
+            </motion.div>
           </div>
         </div>
       </section>
 
-      {/* SECTION B: BRAND INTRODUCTION */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-        <div className="inline-block">
-          <p className="text-xs uppercase tracking-widest text-[#D53E0F] font-semibold">
-            About Our Philosophy
-          </p>
-          <h2 className="font-editorial text-3xl sm:text-4xl text-[#252321] font-medium mt-2">
-            A Tradition Woven Into Every Detail
-          </h2>
-        </div>
+      {/* SECTION B: BRAND PHILOSOPHY */}
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.25 }}
+        transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
+        className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6"
+      >
+        <p className="text-[11px] uppercase tracking-[0.22em] text-[#C24A22] font-semibold">
+          House Philosophy
+        </p>
+        <h2 className="font-editorial text-3xl sm:text-5xl text-[#221F1D] font-medium leading-tight">
+          A Tradition Woven Into Every Detail
+        </h2>
 
         <GeometricDivider variant="medallion" />
 
-        <p className="text-base sm:text-lg text-[#252321]/90 leading-relaxed font-light">
-          At AMINZADA CARPETS, we believe a carpet is more than a furnishing. It brings warmth, defines a space, and expresses a distinctive sense of style. Our collection presentation celebrates the visual richness of carpet design, from intricate geometric motifs and traditional medallions to contemporary patterns and understated palettes.
-        </p>
-        <p className="text-sm sm:text-base text-[#77716B] leading-relaxed">
-          We invite customers to discover rugs and carpets through their patterns, colors, textures, dimensions, and individual character.
+        <p className="text-base sm:text-lg text-[#221F1D]/85 leading-relaxed font-light max-w-3xl mx-auto">
+          A fine carpet anchors a room in quiet permanence. Our collection celebrates expressive geometric motifs, heirloom medallions, and grounded mineral palettes—curated for homes, galleries, and hospitality interiors.
         </p>
 
-        <div className="pt-4">
+        <div className="pt-2">
           <Link
             href="/about"
-            className="inline-flex items-center text-xs font-semibold uppercase tracking-widest text-[#5E0006] hover:text-[#9B0F06] transition-colors border-b border-[#5E0006] pb-1"
+            className="link-editorial inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5E0006] hover:text-[#9B0F06] transition-colors pb-1"
           >
-            <span>Discover Our Story</span>
+            <span>Discover Our Heritage</span>
             <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
           </Link>
         </div>
-      </section>
+      </motion.section>
 
       {/* SECTION C: FEATURED COLLECTIONS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EED9B9] pb-4">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E6DDD0] pb-5">
           <div>
-            <p className="text-xs uppercase tracking-widest text-[#D53E0F] font-semibold">
-              Curated Catalog
+            <p className="text-[11px] uppercase tracking-[0.22em] text-[#C24A22] font-semibold">
+              Curated Archive
             </p>
-            <h2 className="font-editorial text-3xl sm:text-4xl text-[#252321] font-medium mt-1">
-              Featured Collections
+            <h2 className="font-editorial text-3xl sm:text-4xl lg:text-[42px] text-[#221F1D] font-medium mt-1">
+              Signature Collections
             </h2>
           </div>
           <Link
             href="/collections"
-            className="text-xs font-semibold uppercase tracking-wider text-[#5E0006] hover:text-[#9B0F06] flex items-center gap-1"
+            className="link-editorial text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5E0006] hover:text-[#9B0F06] inline-flex items-center gap-1.5 self-start sm:self-auto"
           >
             <span>View All Collections</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 lg:gap-8">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-7 sm:gap-y-12">
           {collections.map((col) => (
             <CollectionCard key={col.id} collection={col} />
           ))}
         </div>
       </section>
 
-      {/* SECTION D: FEATURED PRODUCTS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EED9B9] pb-4">
+      {/* SECTION D: AI DESIGN STUDIO SHOWCASE */}
+      <section className="bg-[#221F1D] text-[#FAF8F3] border-y border-[#5E0006]/40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
+              className="lg:col-span-5 space-y-6"
+            >
+              <p className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-[#EED9B9] font-semibold">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>AI Design Studio</span>
+              </p>
+              <h2 className="font-editorial text-4xl sm:text-5xl font-medium leading-[1.08] text-[#FAF8F3]">
+                Match Any Room Photo With Our Rugs
+              </h2>
+              <p className="text-sm sm:text-base text-[#FAF8F3]/75 leading-relaxed font-light">
+                Upload a photo of your living room, dining hall, or suite. Our AI studio reads your light, wood tone, and palette to suggest ideal carpet dimensions and harmonious designs directly from our live catalog—or chat with the Carpet Advisor for personal guidance.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/10">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-[#EED9B9] text-xs uppercase tracking-[0.14em] font-semibold">
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>Room Matcher</span>
+                  </div>
+                  <p className="text-xs text-[#FAF8F3]/65 leading-relaxed">
+                    Extracts palette swatches, ideal scale, and furniture placement tips.
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-[#EED9B9] text-xs uppercase tracking-[0.14em] font-semibold">
+                    <Compass className="w-3.5 h-3.5" />
+                    <span>Carpet Advisor</span>
+                  </div>
+                  <p className="text-xs text-[#FAF8F3]/65 leading-relaxed">
+                    Ask about sizing in cm or ft, motifs, layering, and care requirements.
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <Link
+                  href="/studio"
+                  className="inline-flex items-center bg-[#EED9B9] hover:bg-[#FAF8F3] text-[#221F1D] px-7 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors rounded-xs"
+                >
+                  <span>Open AI Design Studio</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-2" />
+                </Link>
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.98 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.75, ease: EASE_EDITORIAL }}
+              className="lg:col-span-7"
+            >
+              <div className="relative overflow-hidden border border-white/15 bg-[#1A1817]">
+                <img
+                  src={EDITORIAL_DINING_IMAGE}
+                  alt="Warm architectural dining room anchored by a hand-knotted Afghan heritage rug"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="w-full aspect-[16/10] object-cover object-center"
+                />
+                <div className="grid grid-cols-3 border-t border-white/10 divide-x divide-white/10 bg-[#1B1917] text-[10px] uppercase tracking-[0.16em] text-[#FAF8F3]/80">
+                  <div className="px-4 py-3">
+                    <span className="block text-[#EED9B9]/70 text-[9px]">Step 01</span>
+                    <span className="font-medium mt-0.5 block">Upload Space</span>
+                  </div>
+                  <div className="px-4 py-3">
+                    <span className="block text-[#EED9B9]/70 text-[9px]">Step 02</span>
+                    <span className="font-medium mt-0.5 block">Read Palette</span>
+                  </div>
+                  <div className="px-4 py-3">
+                    <span className="block text-[#EED9B9]/70 text-[9px]">Step 03</span>
+                    <span className="font-medium mt-0.5 block">Match Live Rugs</span>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION E: FEATURED RUGS & CARPETS */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E6DDD0] pb-5">
           <div>
-            <p className="text-xs uppercase tracking-widest text-[#D53E0F] font-semibold">
-              Selected Designs
+            <p className="text-[11px] uppercase tracking-[0.22em] text-[#C24A22] font-semibold">
+              Selected Pieces
             </p>
-            <h2 className="font-editorial text-3xl sm:text-4xl text-[#252321] font-medium mt-1">
+            <h2 className="font-editorial text-3xl sm:text-4xl lg:text-[42px] text-[#221F1D] font-medium mt-1">
               Featured Rugs & Carpets
             </h2>
           </div>
           <Link
             href="/products"
-            className="text-xs font-semibold uppercase tracking-wider text-[#5E0006] hover:text-[#9B0F06] flex items-center gap-1"
+            className="link-editorial text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5E0006] hover:text-[#9B0F06] inline-flex items-center gap-1.5 self-start sm:self-auto"
           >
-            <span>Explore All {allProducts.length} {allProducts.length === 1 ? 'Design' : 'Designs'}</span>
+            <span>
+              Browse All {allProducts.length} {allProducts.length === 1 ? 'Design' : 'Designs'}
+            </span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 lg:gap-8">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-7 sm:gap-y-12">
           {featuredProducts.map((prod) => (
             <ProductCard key={prod.id} product={prod} />
           ))}
         </div>
       </section>
 
-      {/* SECTION E: DESIGN INSPIRATION */}
-      <section className="bg-[#FFFFFF] border-y border-[#EED9B9] py-16 sm:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            
-            <div className="lg:col-span-5 space-y-5">
-              <span className="text-xs uppercase tracking-widest text-[#D53E0F] font-semibold">
-                Interior Philosophy
-              </span>
-              <h2 className="font-editorial text-3xl sm:text-4xl text-[#252321] font-medium leading-tight">
-                A Carpet Changes the Feeling of a Room
-              </h2>
-              <p className="text-sm text-[#77716B] leading-relaxed">
-                The presence of a thoughtfully chosen carpet alters the acoustics, light reflection, and spatial balance of an entire interior. Whether grounding a conversational grouping with a centralized medallion or adding rhythmic architectural structure with repetitive geometric diamonds, the relationship between pattern, scale, and color dictates the room’s composure.
+      {/* SECTION F: CRAFTSMANSHIP & NATURAL DYES EDITORIAL BAND */}
+      <section className="bg-[#FFFFFF] border-y border-[#E6DDD0] py-16 sm:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+            <div className="lg:col-span-7 space-y-3">
+              <p className="text-[11px] uppercase tracking-[0.22em] text-[#C24A22] font-semibold">
+                Materiality & Craft
               </p>
-              <div className="pt-2">
-                <Link
-                  href="/craftsmanship"
-                  className="inline-flex items-center text-xs font-semibold uppercase tracking-widest text-[#5E0006] hover:text-[#9B0F06] border-b border-[#5E0006] pb-1 transition-colors"
-                >
-                  <span>Explore Carpet Knowledge & Craftsmanship</span>
-                  <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-                </Link>
-              </div>
+              <h2 className="font-editorial text-3xl sm:text-5xl text-[#221F1D] font-medium leading-[1.08]">
+                A Carpet Changes the Quiet Rhythm of a Room
+              </h2>
             </div>
-
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-6 bg-[#FAF8F3] border border-[#EED9B9] rounded-xs space-y-2">
-                <Compass className="w-6 h-6 text-[#5E0006]" />
-                <h3 className="font-editorial text-lg font-semibold text-[#252321]">Pattern & Rhythm</h3>
-                <p className="text-xs text-[#77716B] leading-relaxed">
-                  Stepped polygons, central medallions, and running borders structure the eye's journey across an interior.
-                </p>
-              </div>
-
-              <div className="p-6 bg-[#FAF8F3] border border-[#EED9B9] rounded-xs space-y-2">
-                <Sparkles className="w-6 h-6 text-[#D53E0F]" />
-                <h3 className="font-editorial text-lg font-semibold text-[#252321]">Depth of Palette</h3>
-                <p className="text-xs text-[#77716B] leading-relaxed">
-                  Deep madder burgundy and warm terracottas create intimacy, while ivory canvas opens light and breath.
-                </p>
-              </div>
-
-              <div className="p-6 bg-[#FAF8F3] border border-[#EED9B9] rounded-xs space-y-2">
-                <Sliders className="w-6 h-6 text-[#5E0006]" />
-                <h3 className="font-editorial text-lg font-semibold text-[#252321]">Proportion & Scale</h3>
-                <p className="text-xs text-[#77716B] leading-relaxed">
-                  Proper sizing unifies furniture arrangements into composed living zones rather than scattered pieces.
-                </p>
-              </div>
+            <div className="lg:col-span-5 space-y-4">
+              <p className="text-sm text-[#6F6861] leading-relaxed">
+                From tensioned vertical looms to mineral-rich wool skeins dyed in madder, walnut, and ochre, every knot shapes acoustics, light absorption, and architectural balance.
+              </p>
+              <Link
+                href="/craftsmanship"
+                className="link-editorial inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5E0006] hover:text-[#9B0F06] pb-1"
+              >
+                <span>Explore Craftsmanship Guide</span>
+                <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+              </Link>
             </div>
+          </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+            <figure className="group space-y-3">
+              <div className="aspect-[4/3] overflow-hidden bg-[#F4EFE6] border border-[#E6DDD0]">
+                <img
+                  src={EDITORIAL_LOOM_IMAGE}
+                  alt="Artisan hands tying wool knots on a vertical heritage carpet loom"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover object-center gallery-image-zoom"
+                />
+              </div>
+              <figcaption className="flex items-baseline justify-between gap-4 border-b border-[#E6DDD0]/70 pb-3">
+                <span className="font-editorial text-xl text-[#221F1D]">Hand-Tied Architecture</span>
+                <span className="text-[10px] uppercase tracking-[0.18em] text-[#6F6861]">
+                  Vertical Loom
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure className="group space-y-3">
+              <div className="aspect-[4/3] overflow-hidden bg-[#F4EFE6] border border-[#E6DDD0]">
+                <img
+                  src={EDITORIAL_WOOL_IMAGE}
+                  alt="Natural dyed wool yarn skeins in madder burgundy, terracotta, ochre, and indigo"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover object-center gallery-image-zoom"
+                />
+              </div>
+              <figcaption className="flex items-baseline justify-between gap-4 border-b border-[#E6DDD0]/70 pb-3">
+                <span className="font-editorial text-xl text-[#221F1D]">Depth of Palette</span>
+                <span className="text-[10px] uppercase tracking-[0.18em] text-[#6F6861]">
+                  Natural Pigments
+                </span>
+              </figcaption>
+            </figure>
           </div>
         </div>
       </section>
 
-      {/* SECTION F: TRADE AND WHOLESALE */}
+      {/* SECTION G: TRADE & DIRECT CONSULTATION */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-[#252321] text-[#FAF8F3] p-8 sm:p-12 lg:p-16 border-2 border-[#5E0006] shadow-xl relative overflow-hidden">
-          <div className="relative z-10 max-w-3xl space-y-5">
-            <span className="text-xs uppercase tracking-widest text-[#EED9B9] font-semibold">
-              B2B & Trade Services
-            </span>
-            <h2 className="font-editorial text-3xl sm:text-4xl lg:text-5xl font-medium text-[#FAF8F3]">
-              For Designers, Retailers & Trade Partners
-            </h2>
-            <p className="text-sm sm:text-base text-[#FAF8F3]/80 leading-relaxed font-light">
-              Exploring carpet options for a retail collection, an interior design project, a hospitality space, or a private client? Contact AMINZADA CARPETS to discuss product specifications, available options, and your sourcing requirements.
+        <div className="grid grid-cols-1 lg:grid-cols-12 border border-[#E6DDD0] overflow-hidden">
+          <div className="lg:col-span-7 bg-[#5E0006] text-[#FAF8F3] p-8 sm:p-12 lg:p-16 space-y-5">
+            <p className="text-[11px] uppercase tracking-[0.22em] text-[#EED9B9] font-semibold">
+              B2B & Trade Partners
             </p>
-            <div className="pt-3">
+            <h2 className="font-editorial text-3xl sm:text-4xl lg:text-5xl font-medium leading-tight">
+              For Designers, Retailers & Hospitality Spaces
+            </h2>
+            <p className="text-sm sm:text-base text-[#FAF8F3]/80 leading-relaxed font-light max-w-xl">
+              Sourcing for a private residence, boutique showroom, or hospitality commission? Share your dimensions and moodboard to receive curated options and project lead times.
+            </p>
+            <div className="pt-2">
               <Link
                 href="/wholesale"
-                className="inline-flex items-center bg-[#5E0006] hover:bg-[#9B0F06] text-[#FAF8F3] px-7 py-3.5 text-xs font-semibold uppercase tracking-widest transition-colors rounded-xs shadow-xs"
+                className="inline-flex items-center bg-[#FAF8F3] hover:bg-[#EED9B9] text-[#221F1D] px-7 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors rounded-xs"
               >
-                <span>Discuss Your Project</span>
-                <ArrowRight className="w-4 h-4 ml-2" />
+                <span>{settings.heroSecondaryCtaLabel}</span>
+                <ArrowRight className="w-3.5 h-3.5 ml-2" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 bg-[#F4EFE6] p-8 sm:p-12 lg:p-14 flex flex-col justify-between space-y-8">
+            <div className="space-y-3">
+              <p className="text-[11px] uppercase tracking-[0.22em] text-[#C24A22] font-semibold">
+                Private Consultation
+              </p>
+              <h3 className="font-editorial text-3xl text-[#221F1D] font-medium leading-snug">
+                Find the Right Carpet for Your Space
+              </h3>
+              <p className="text-sm text-[#6F6861] leading-relaxed">
+                Confirm dimensions, request additional weaver photos, or arrange a tailored quote directly with our team.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <a
+                href={generalWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center bg-[#25D366] hover:bg-[#20ba59] text-white px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors rounded-xs"
+              >
+                <MessageCircle className="w-4 h-4 mr-2" />
+                <span>Inquire on WhatsApp</span>
+              </a>
+              <Link
+                href="/contact"
+                className="w-full inline-flex items-center justify-center bg-transparent hover:bg-[#FFFFFF] text-[#221F1D] border border-[#221F1D]/25 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors rounded-xs"
+              >
+                <span>Contact Our Team</span>
               </Link>
             </div>
           </div>
         </div>
       </section>
-
-      {/* SECTION G: CONTACT BANNER */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-[#FAF8F3] border border-[#EED9B9] p-8 sm:p-12 text-center space-y-6">
-          <h2 className="font-editorial text-3xl sm:text-4xl text-[#252321] font-medium">
-            Find the Right Carpet for Your Space
-          </h2>
-          <p className="text-sm text-[#77716B] max-w-xl mx-auto leading-relaxed">
-            Connect with our team to inquire about specific design options, verify dimensions, or request tailored recommendations for your room.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-            <a
-              href={generalWhatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto inline-flex items-center justify-center bg-[#25D366] hover:bg-[#20ba59] text-white px-7 py-3.5 text-xs font-semibold uppercase tracking-widest transition-colors rounded-xs shadow-xs"
-            >
-              <MessageCircle className="w-4 h-4 mr-2" />
-              <span>Inquire on WhatsApp</span>
-            </a>
-
-            <Link
-              href="/contact"
-              className="w-full sm:w-auto inline-flex items-center justify-center bg-[#5E0006] hover:bg-[#9B0F06] text-[#FAF8F3] px-7 py-3.5 text-xs font-semibold uppercase tracking-widest transition-colors rounded-xs shadow-xs"
-            >
-              <span>Contact Our Team</span>
-            </Link>
-          </div>
-        </div>
-      </section>
-
     </div>
   );
 }

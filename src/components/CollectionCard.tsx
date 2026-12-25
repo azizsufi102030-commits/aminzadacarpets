@@ -1,16 +1,15 @@
 /**
  * AMINZADA CARPETS — Collection Card
  *
- * Clean gallery-first presentation matching ProductCard across
- * desktop, tablet, and mobile: tall portrait frame, dark bottom-right
- * design count badge, and centered editorial typography underneath.
+ * Refined gallery card matching ProductCard: portrait architectural frame,
+ * subtle hover zoom, broken-image fallback, and quiet editorial typography.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Collection } from '../types';
 import { Link } from '../router/Router';
 import { useCatalog } from '../services/catalogService';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ImageOff } from 'lucide-react';
 import { getCollectionCountLabel } from '../utils/productDisplay';
 
 interface CollectionCardProps {
@@ -20,54 +19,63 @@ interface CollectionCardProps {
 
 export function CollectionCard({ collection, className = '' }: CollectionCardProps) {
   const catalog = useCatalog();
+  const [imageFailed, setImageFailed] = useState(false);
+
   const productsInCollection = catalog.getProductsByCollection(collection.id);
-  const count = productsInCollection.length;
-  const countLabel = getCollectionCountLabel(count);
+  const countLabel = getCollectionCountLabel(productsInCollection.length);
 
   return (
     <article className={`group flex flex-col bg-transparent ${className}`}>
       <Link
         href={`/collections/${collection.slug}`}
-        className="relative block aspect-[3/4] bg-[#FFFFFF] overflow-hidden"
+        className="relative block aspect-[4/5] bg-[#F4EFE6] overflow-hidden border border-[#E6DDD0]/80"
       >
-        <img
-          src={collection.coverImage}
-          alt={collection.name}
-          loading="lazy"
-          className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500 ease-out"
-        />
+        {imageFailed ? (
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-[#6F6861] gap-2">
+            <ImageOff className="w-7 h-7 opacity-50" />
+            <span className="font-editorial text-base text-[#221F1D]">{collection.name}</span>
+          </div>
+        ) : (
+          <img
+            src={collection.coverImage}
+            alt={collection.name}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setImageFailed(true)}
+            className="w-full h-full object-cover object-center gallery-image-zoom"
+          />
+        )}
 
-        <span className="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 bg-[#252321]/88 text-[#FAF8F3] text-[9px] sm:text-[10px] font-medium tracking-[0.16em] uppercase px-2.5 py-1 shadow-xs">
-          {countLabel}
-        </span>
+        <div className="absolute inset-0 bg-gradient-to-t from-[#221F1D]/60 via-[#221F1D]/10 to-transparent opacity-80 group-hover:opacity-90 transition-opacity duration-300 pointer-events-none" />
 
-        <div className="absolute inset-0 bg-[#252321]/0 group-hover:bg-[#252321]/5 transition-colors duration-300 pointer-events-none" />
+        <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-2 text-[#FAF8F3]">
+          <span className="text-[10px] uppercase tracking-[0.18em] text-[#EED9B9] font-medium">
+            {countLabel}
+          </span>
+          <span className="w-8 h-8 rounded-full bg-[#FAF8F3]/15 backdrop-blur-xs border border-[#FAF8F3]/30 flex items-center justify-center transition-transform duration-300 group-hover:translate-x-0.5">
+            <ArrowRight className="w-3.5 h-3.5" />
+          </span>
+        </div>
       </Link>
 
-      <div className="pt-3 sm:pt-4 px-1 flex-1 flex flex-col justify-between items-center text-center">
-        <div className="w-full space-y-1.5">
-          <p className="text-[9px] sm:text-[11px] uppercase tracking-[0.16em] text-[#77716B] font-medium">
-            Curated Collection
-          </p>
-
-          <h3 className="font-editorial text-xs sm:text-sm md:text-base uppercase tracking-[0.06em] font-medium text-[#252321] group-hover:text-[#5E0006] transition-colors leading-snug line-clamp-2">
-            <Link href={`/collections/${collection.slug}`}>
-              {collection.name}
-            </Link>
+      <div className="pt-4 px-0.5 flex-1 flex flex-col justify-between space-y-1.5">
+        <div className="space-y-1.5">
+          <h3 className="font-editorial text-lg sm:text-xl font-medium text-[#221F1D] group-hover:text-[#5E0006] transition-colors leading-snug line-clamp-2">
+            <Link href={`/collections/${collection.slug}`}>{collection.name}</Link>
           </h3>
 
-          <p className="text-[11px] sm:text-xs text-[#77716B] line-clamp-2 leading-relaxed max-w-xs mx-auto">
+          <p className="text-xs text-[#6F6861] line-clamp-2 leading-relaxed">
             {collection.description}
           </p>
         </div>
 
-        <div className="mt-2.5 pt-2">
+        <div className="pt-2">
           <Link
             href={`/collections/${collection.slug}`}
-            className="inline-flex items-center text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E0006] group-hover:text-[#9B0F06] transition-colors"
+            className="link-editorial inline-flex items-center text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5E0006] group-hover:text-[#9B0F06] transition-colors"
           >
             <span>Explore Collection</span>
-            <ArrowRight className="w-3 h-3 ml-1 transition-transform group-hover:translate-x-0.5" />
+            <ArrowRight className="w-3 h-3 ml-1.5 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
       </div>

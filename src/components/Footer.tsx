@@ -86,6 +86,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/studio" className="text-[#EED9B9] hover:text-[#FAF8F3] transition-colors">
+                  AI Design Studio
+                </Link>
+              </li>
+              <li>
                 <Link href="/about" className="text-[#FAF8F3]/75 hover:text-[#EED9B9] transition-colors">
                   About Us
                 </Link>

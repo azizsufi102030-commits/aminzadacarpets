@@ -29,6 +29,8 @@ import { RequestAQuotePage } from './pages/RequestAQuotePage';
 import { PrivacyPage, TermsPage } from './pages/LegalPages';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { AdminPage } from './pages/AdminPage';
+import { AiStudioPage } from './pages/AiStudioPage';
+import { AiConciergeFab } from './components/AiConciergeFab';
 import { catalogService } from './services/catalogService';
 import { BUSINESS_CONFIG } from './config/business';
 
@@ -50,7 +52,7 @@ function AppContent() {
       description = col ? col.seoDescription : description;
     } else if (routeName === 'products') {
       title = `Rugs & Carpet Catalog | ${BUSINESS_CONFIG.name}`;
-      description = 'Filter handcrafted rugs and carpets by collection, pattern, color, size in cm or ft, and availability.';
+      description = 'Browse and filter handcrafted rugs and carpets by name, SKU, collection, and availability.';
     } else if (routeName === 'product-detail' && params.slug) {
       const prod = catalogService.getProductBySlug(params.slug);
       title = prod ? prod.seoTitle : `Product Detail | ${BUSINESS_CONFIG.name}`;
@@ -73,6 +75,9 @@ function AppContent() {
       title = `Privacy Policy | ${BUSINESS_CONFIG.name}`;
     } else if (routeName === 'terms') {
       title = `Terms & Conditions | ${BUSINESS_CONFIG.name}`;
+    } else if (routeName === 'studio') {
+      title = `AI Design Studio & Room Matcher | ${BUSINESS_CONFIG.name}`;
+      description = 'Upload a room photo to match heirloom carpets from our live collection or consult our AI Carpet Advisor.';
     } else if (routeName === 'admin') {
       title = `Owner Admin Portal | ${BUSINESS_CONFIG.name}`;
     } else if (routeName === 'not-found') {
@@ -132,6 +137,8 @@ function AppContent() {
         return <PrivacyPage />;
       case 'terms':
         return <TermsPage />;
+      case 'studio':
+        return <AiStudioPage />;
       case 'admin':
         return <AdminPage />;
       default:
@@ -152,6 +159,7 @@ function AppContent() {
       <Footer />
       <WishlistDrawer />
       <SizeGuideModal />
+      <AiConciergeFab />
     </div>
   );
 }

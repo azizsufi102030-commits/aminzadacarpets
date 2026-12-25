@@ -32,6 +32,10 @@ import {
   getPlaceholderPhotoCount,
 } from '../utils/catalogAudit';
 import {
+  generateRugListing,
+  imageUrlToBase64,
+} from '../services/aiService';
+import {
   Lock,
   Plus,
   Edit,
@@ -58,6 +62,8 @@ import {
   Settings,
   Copy,
   ImageOff,
+  Sparkles,
+  Loader2,
 } from 'lucide-react';
 
 const INQUIRY_STATUS_OPTIONS: { value: InquiryStatus; label: string; badgeClass: string }[] = [
@@ -301,6 +307,50 @@ export function AdminPage() {
   });
 
   const [uploadingImageRole, setUploadingImageRole] = useState<string | null>(null);
+  const [aiGenerating, setAiGenerating] = useState(false);
+
+  const handleGenerateWithAi = async () => {
+    if (!productForm.name.trim() && !productForm.images.front) {
+      showFeedback('Enter a carpet name or upload a front photo first so AI can draft copy.', 'error');
+      return;
+    }
+
+    setAiGenerating(true);
+    try {
+      const selectedCollection = collections.find((c) => c.id === productForm.collectionId);
+      const imageData = productForm.images.front
+        ? await imageUrlToBase64(productForm.images.front, 1024, 0.8)
+        : null;
+
+      const draft = await generateRugListing({
+        name: productForm.name.trim() || undefined,
+        collectionName: selectedCollection?.name || undefined,
+        sku: productForm.sku.trim() || undefined,
+        dimensions: productForm.availableSizes[0] || undefined,
+        materials: productForm.materials.trim() || undefined,
+        countryOfOrigin: productForm.countryOfOrigin.trim() || undefined,
+        imageBase64: imageData?.base64,
+        mimeType: imageData?.mimeType,
+      });
+
+      setProductForm((prev) => ({
+        ...prev,
+        shortDescription: draft.shortDescription || prev.shortDescription,
+        fullDescription: draft.fullDescription || prev.fullDescription,
+        pattern: draft.pattern || prev.pattern,
+        primaryColors:
+          draft.primaryColors.length > 0 ? draft.primaryColors.join(', ') : prev.primaryColors,
+      }));
+      showFeedback('AI drafted catalog descriptions, pattern, and palette. Review before saving.', 'success');
+    } catch (err) {
+      showFeedback(
+        err instanceof Error ? err.message : 'Unable to generate listing copy right now.',
+        'error'
+      );
+    } finally {
+      setAiGenerating(false);
+    }
+  };
 
   // Collection Form State
   const [collectionForm, setCollectionForm] = useState<{
@@ -2003,7 +2053,7 @@ export function AdminPage() {
 
                 <div>
                   <label className="block text-xs uppercase tracking-wider text-[#252321] font-semibold mb-1">
-                    Collection Category <span className="text-[#D53E0F]">*</span>
+                    Collection <span className="text-[#D53E0F]">*</span>
                   </label>
                   <select
                     value={productForm.collectionId}
@@ -2209,6 +2259,30 @@ export function AdminPage() {
 
               {/* Descriptions */}
               <div className="space-y-4 pt-4 border-t border-[#EED9B9]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#FAF8F3] border border-[#EED9B9] px-3.5 py-2.5 rounded-xs">
+                  <div className="text-[11px] text-[#6F6861]">
+                    <span className="font-semibold text-[#252321]">AI Copy Assistant:</span> Draft storefront summary, story, pattern & palette from your photo and title.
+                  </div>
+                  <button
+                    type="button"
+                    disabled={aiGenerating}
+                    onClick={handleGenerateWithAi}
+                    className="inline-flex items-center justify-center gap-1.5 bg-[#5E0006] hover:bg-[#9B0F06] disabled:bg-[#C9BFA9] text-[#FAF8F3] px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider rounded-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                  >
+                    {aiGenerating ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Drafting…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Generate Copy with AI</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
                 <div>
                   <label className="block text-xs uppercase tracking-wider text-[#252321] font-semibold mb-1">
                     Short Description (Catalog Summary)
