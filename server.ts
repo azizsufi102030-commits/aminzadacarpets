@@ -11,8 +11,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import type { Request, Response } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import { GoogleGenAI } from '@google/genai';
+import { isPagesDevHost } from './src/utils/hostGuard.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -185,6 +186,21 @@ const SITE_CLOSED = true;
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const forwardedHost = String(req.headers['x-forwarded-host'] || '');
+    const hostHeader = String(req.headers.host || '');
+    if (isPagesDevHost(forwardedHost) || isPagesDevHost(hostHeader)) {
+      res
+        .status(404)
+        .set('X-Robots-Tag', 'noindex, nofollow')
+        .set('Content-Type', 'text/html; charset=utf-8')
+        .send(
+          '<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>404 Not Found</title><style>html,body{margin:0;height:100%;background:#fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}h1{margin:0;font-size:64px;font-weight:700;line-height:1}p{margin:12px 0 0;font-size:16px;color:#555}</style></head><body><main><h1>404</h1><p>Not Found</p></main></body></html>'
+        );
+      return;
+    }
+    next();
+  });
   app.use(express.json({ limit: '10mb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
