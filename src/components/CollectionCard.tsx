@@ -28,7 +28,7 @@ export function CollectionCard({ collection, className = '' }: CollectionCardPro
     <article className={`group flex flex-col bg-transparent ${className}`}>
       <Link
         href={`/collections/${collection.slug}`}
-        className="relative block aspect-[4/5] bg-[#F4EFE6] overflow-hidden border border-[#E6DDD0]/80"
+        className="editorial-surface relative block aspect-[4/5] bg-[#F4EFE6] overflow-hidden border border-[#E6DDD0]/80"
       >
         {imageFailed ? (
           <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-[#6F6861] gap-2">

@@ -240,16 +240,23 @@ export function Header() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`link-editorial inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] font-medium whitespace-nowrap shrink-0 py-1.5 transition-colors ${
+                    className={`relative inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] font-medium whitespace-nowrap shrink-0 py-1.5 transition-colors ${
                       isActive
                         ? 'text-[#5E0006] font-semibold'
                         : link.isFeatured
                           ? 'text-[#5E0006] hover:text-[#9B0F06]'
                           : 'text-[#221F1D] hover:text-[#5E0006]'
-                    }`}
+                    } ${isActive ? '' : 'link-editorial'}`}
                   >
                     {link.isFeatured && <Sparkles className="w-3 h-3 shrink-0" />}
                     <span>{link.label}</span>
+                    {isActive && (
+                      <motion.span
+                        layoutId="aminzada-nav-underline"
+                        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                        className="absolute left-0 right-0 -bottom-[2px] h-[1.5px] bg-[#5E0006]"
+                      />
+                    )}
                   </Link>
                 );
               })}
@@ -278,7 +285,7 @@ export function Header() {
 
               <Link
                 href="/request-a-quote"
-                className="inline-flex items-center whitespace-nowrap shrink-0 bg-[#5E0006] hover:bg-[#9B0F06] text-[#FAF8F3] px-4 xl:px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors rounded-xs"
+                className="btn-luxury inline-flex items-center whitespace-nowrap shrink-0 bg-[#5E0006] hover:bg-[#9B0F06] text-[#FAF8F3] px-4 xl:px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] rounded-xs"
               >
                 <span>Request a Quote</span>
                 <ArrowUpRight className="w-3.5 h-3.5 ml-1.5 shrink-0" />

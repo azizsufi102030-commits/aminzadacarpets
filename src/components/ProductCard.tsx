@@ -50,7 +50,7 @@ export function ProductCard({ product, className = '' }: ProductCardProps) {
   return (
     <article className={`group flex flex-col bg-transparent ${className}`}>
       {/* Tall Vertical Rug Presentation Frame */}
-      <div className="relative aspect-[3/4] bg-[#F4EFE6] overflow-hidden border border-[#E6DDD0]/80">
+      <div className="editorial-surface relative aspect-[3/4] bg-[#F4EFE6] overflow-hidden border border-[#E6DDD0]/80">
         <Link href={`/products/${product.slug}`} className="block w-full h-full">
           {imageFailed ? (
             <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-[#6F6861] gap-2">

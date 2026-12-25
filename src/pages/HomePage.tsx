@@ -27,6 +27,13 @@ import {
   Compass,
 } from 'lucide-react';
 import { useUnitPreference } from '../context/UnitPreferenceContext';
+import {
+  GulMedallionIcon,
+  VerticalLoomIcon,
+  NaturalDyeIcon,
+  OriginShieldIcon,
+} from '../components/HeritageIcons';
+import { EditorialReveal } from '../components/MotionPrimitives';
 import editorialHeroFallback from '../assets/images/editorial_hero_atelier_1798210652469.jpg';
 import editorialLoomImage from '../assets/images/editorial_craft_loom_1798210651672.jpg';
 import editorialWoolImage from '../assets/images/editorial_wool_dyes_1798210651594.jpg';
@@ -55,9 +62,7 @@ export function HomePage() {
   return (
     <div className="space-y-20 sm:space-y-28 pb-24">
       {/* SECTION A: ARCHITECTURAL SPLIT HERO */}
-      <section className="relative bg-[#FAF8F3] border-b border-[#E6DDD0] overflow-x-clip">
-        <div className="absolute inset-0 bg-pattern-subtle opacity-70 pointer-events-none" />
-
+      <section className="relative bg-transparent border-b border-[#E6DDD0]/80 overflow-x-clip">
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-14 sm:pb-20 lg:pt-16 lg:pb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left Copy Column */}
@@ -129,7 +134,7 @@ export function HomePage() {
               transition={{ duration: 0.85, delay: 0.1, ease: EASE_EDITORIAL }}
               className="lg:col-span-7 relative"
             >
-              <div className="relative bg-[#FFFFFF] p-2.5 sm:p-3.5 border border-[#E6DDD0] shadow-[0_24px_60px_-30px_rgba(34,31,29,0.28)]">
+              <div className="hero-frame-drift relative bg-[#FFFFFF]/95 p-2.5 sm:p-3.5 border border-[#E6DDD0] shadow-[0_28px_68px_-32px_rgba(34,31,29,0.28)]">
                 <div className="aspect-[16/11] sm:aspect-[16/10] overflow-hidden relative bg-[#F4EFE6]">
                   <img
                     src={resolvedHeroImage}
@@ -183,6 +188,37 @@ export function HomePage() {
             <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
           </Link>
         </div>
+
+        {/* Bespoke Heritage Icon Pillars */}
+        <div className="pt-10 border-t border-[#E6DDD0]/80 grid grid-cols-1 sm:grid-cols-3 gap-8 text-center">
+          <div className="space-y-2.5">
+            <div className="w-11 h-11 mx-auto rounded-xs bg-[#FFFFFF]/90 border border-[#E6DDD0] flex items-center justify-center text-[#5E0006]">
+              <VerticalLoomIcon className="w-6 h-6" />
+            </div>
+            <h3 className="font-editorial text-xl text-[#221F1D] font-medium">Hand-Loomed Character</h3>
+            <p className="text-xs text-[#6F6861] leading-relaxed max-w-xs mx-auto">
+              Four curated perspectives per piece—front, weave back, pile closeup, and detail motif.
+            </p>
+          </div>
+          <div className="space-y-2.5">
+            <div className="w-11 h-11 mx-auto rounded-xs bg-[#FFFFFF]/90 border border-[#E6DDD0] flex items-center justify-center text-[#C24A22]">
+              <NaturalDyeIcon className="w-6 h-6" />
+            </div>
+            <h3 className="font-editorial text-xl text-[#221F1D] font-medium">Harmonious Mineral Palettes</h3>
+            <p className="text-xs text-[#6F6861] leading-relaxed max-w-xs mx-auto">
+              Deep madder burgundy, warm terracotta, ochre, and ivory grounded for enduring interiors.
+            </p>
+          </div>
+          <div className="space-y-2.5">
+            <div className="w-11 h-11 mx-auto rounded-xs bg-[#FFFFFF]/90 border border-[#E6DDD0] flex items-center justify-center text-[#5E0006]">
+              <OriginShieldIcon className="w-6 h-6" />
+            </div>
+            <h3 className="font-editorial text-xl text-[#221F1D] font-medium">Verified Before Purchase</h3>
+            <p className="text-xs text-[#6F6861] leading-relaxed max-w-xs mx-auto">
+              Exact measurements, fiber composition, and care confirmed directly via WhatsApp or email.
+            </p>
+          </div>
+        </div>
       </motion.section>
 
       {/* SECTION C: FEATURED COLLECTIONS */}
@@ -213,7 +249,7 @@ export function HomePage() {
       </section>
 
       {/* SECTION D: AI DESIGN STUDIO SHOWCASE */}
-      <section className="bg-[#221F1D] text-[#FAF8F3] border-y border-[#5E0006]/40">
+      <section className="bg-charcoal-atelier text-[#FAF8F3] border-y border-[#5E0006]/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <motion.div
@@ -331,8 +367,8 @@ export function HomePage() {
       </section>
 
       {/* SECTION F: CRAFTSMANSHIP & NATURAL DYES EDITORIAL BAND */}
-      <section className="bg-[#FFFFFF] border-y border-[#E6DDD0] py-16 sm:py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      <section className="bg-[#FFFFFF]/85 backdrop-blur-[2px] border-y border-[#E6DDD0] py-16 sm:py-24">
+        <EditorialReveal className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             <div className="lg:col-span-7 space-y-3">
               <p className="text-[11px] uppercase tracking-[0.22em] text-[#C24A22] font-semibold">
@@ -376,7 +412,7 @@ export function HomePage() {
             </figure>
 
             <figure className="group space-y-3">
-              <div className="aspect-[4/3] overflow-hidden bg-[#F4EFE6] border border-[#E6DDD0]">
+              <div className="editorial-surface aspect-[4/3] overflow-hidden bg-[#F4EFE6] border border-[#E6DDD0]">
                 <img
                   src={EDITORIAL_WOOL_IMAGE}
                   alt="Natural dyed wool yarn skeins in madder burgundy, terracotta, ochre, and indigo"
@@ -386,14 +422,17 @@ export function HomePage() {
                 />
               </div>
               <figcaption className="flex items-baseline justify-between gap-4 border-b border-[#E6DDD0]/70 pb-3">
-                <span className="font-editorial text-xl text-[#221F1D]">Depth of Palette</span>
+                <span className="font-editorial text-xl text-[#221F1D] inline-flex items-center gap-2">
+                  <GulMedallionIcon className="w-4 h-4 text-[#C24A22] shrink-0" />
+                  Depth of Palette
+                </span>
                 <span className="text-[10px] uppercase tracking-[0.18em] text-[#6F6861]">
                   Natural Pigments
                 </span>
               </figcaption>
             </figure>
           </div>
-        </div>
+        </EditorialReveal>
       </section>
 
       {/* SECTION G: TRADE & DIRECT CONSULTATION */}

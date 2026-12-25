@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect } from 'react';
+import { MotionConfig } from 'motion/react';
 import { RouterProvider, useRouter, parseRoute } from './router/Router';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -12,6 +13,8 @@ import { WishlistProvider } from './context/WishlistContext';
 import { WishlistDrawer } from './components/WishlistDrawer';
 import { UnitPreferenceProvider } from './context/UnitPreferenceContext';
 import { SizeGuideModal } from './components/SizeGuideModal';
+import { AmbientBackdrop } from './components/AmbientBackdrop';
+import { PageTransition, ReadingProgressBar } from './components/MotionPrimitives';
 
 // Pages
 import { HomePage } from './pages/HomePage';
@@ -151,10 +154,12 @@ function AppContent() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F3] text-[#252321]">
+    <div className="relative min-h-screen flex flex-col bg-transparent text-[#221F1D]">
+      <AmbientBackdrop />
+      <ReadingProgressBar />
       <Header />
       <main className="flex-1">
-        {renderCurrentView()}
+        <PageTransition routeKey={path}>{renderCurrentView()}</PageTransition>
       </main>
       <Footer />
       <WishlistDrawer />
@@ -167,13 +172,15 @@ function AppContent() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <RouterProvider>
-        <UnitPreferenceProvider>
-          <WishlistProvider>
-            <AppContent />
-          </WishlistProvider>
-        </UnitPreferenceProvider>
-      </RouterProvider>
+      <MotionConfig reducedMotion="user">
+        <RouterProvider>
+          <UnitPreferenceProvider>
+            <WishlistProvider>
+              <AppContent />
+            </WishlistProvider>
+          </UnitPreferenceProvider>
+        </RouterProvider>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

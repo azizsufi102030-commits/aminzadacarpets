@@ -15,6 +15,7 @@ import { BUSINESS_CONFIG } from '../config/business';
 import { Mail, Phone, MessageCircle, ExternalLink } from 'lucide-react';
 import { useStoreSettings } from '../services/settingsService';
 import { useUnitPreference } from '../context/UnitPreferenceContext';
+import { GulMedallionIcon } from './HeritageIcons';
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -22,9 +23,9 @@ export function Footer() {
   const { openSizeGuide } = useUnitPreference();
 
   return (
-    <footer className="bg-[#252321] text-[#FAF8F3] border-t-2 border-[#5E0006]">
+    <footer className="bg-charcoal-atelier text-[#FAF8F3] border-t border-[#5E0006]">
       {/* Upper Footer: Brand, Navigation, Collections, Inquiries */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
           
           {/* Brand Column */}
@@ -212,9 +213,12 @@ export function Footer() {
       </div>
 
       {/* Bottom Legal bar */}
-      <div className="border-t border-white/10 bg-[#1A1817] py-6 text-xs text-[#FAF8F3]/60">
+      <div className="border-t border-white/10 bg-[#181615]/90 py-6 text-xs text-[#FAF8F3]/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p>© {currentYear} {BUSINESS_CONFIG.name}. All rights reserved.</p>
+          <p className="inline-flex items-center gap-2">
+            <GulMedallionIcon className="w-4 h-4 text-[#EED9B9]/75 shrink-0" />
+            <span>© {currentYear} {BUSINESS_CONFIG.name}. All rights reserved.</span>
+          </p>
           <div className="flex items-center space-x-6">
             <Link href="/privacy" className="hover:text-[#EED9B9] transition-colors">
               Privacy Policy

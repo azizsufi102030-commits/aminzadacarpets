@@ -11,13 +11,15 @@
  */
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { catalogService, useCatalog } from '../services/catalogService';
+import { AnimatePresence, motion } from 'motion/react';
+import { useCatalog } from '../services/catalogService';
 import { ProductCard } from '../components/ProductCard';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { useRouter } from '../router/Router';
 import { useUnitPreference } from '../context/UnitPreferenceContext';
 import { formatDimensionForUnit } from '../utils/dimensions';
-import { Search, Filter, RotateCcw, X, SlidersHorizontal, Ruler } from 'lucide-react';
+import { GulMedallionIcon } from '../components/HeritageIcons';
+import { Search, RotateCcw, X, SlidersHorizontal, Ruler } from 'lucide-react';
 
 export function ProductsPage() {
   const catalog = useCatalog();
@@ -87,16 +89,17 @@ export function ProductsPage() {
       <Breadcrumbs items={[{ label: 'Products' }]} />
 
       {/* Catalog Header */}
-      <div className="border-b border-[#EED9B9] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="border-b border-[#E6DDD0] pb-7 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <span className="text-xs uppercase tracking-widest text-[#D53E0F] font-semibold">
-            Catalog Directory
-          </span>
-          <h1 className="font-editorial text-3xl sm:text-4xl lg:text-5xl text-[#252321] font-medium mt-1">
+          <p className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-[#C24A22] font-semibold">
+            <GulMedallionIcon className="w-4 h-4 shrink-0" />
+            <span>Catalog Directory</span>
+          </p>
+          <h1 className="font-editorial text-4xl sm:text-5xl text-[#221F1D] font-medium mt-1.5 leading-tight">
             All Rugs & Carpets
           </h1>
-          <p className="text-xs sm:text-sm text-[#77716B] mt-1.5 font-light">
-            Browse all {allProducts.length} carpet designs by name, SKU, availability, and collection.
+          <p className="text-xs sm:text-sm text-[#6F6861] mt-2 font-light">
+            Browse all <span className="tabular-nums">{allProducts.length}</span> carpet designs by name, SKU, availability, and collection.
           </p>
         </div>
 
@@ -142,23 +145,23 @@ export function ProductsPage() {
             <span>Size Guide</span>
           </button>
 
-          <span className="text-xs uppercase tracking-wider text-[#77716B] font-medium">
+          <span className="text-[11px] uppercase tracking-[0.14em] text-[#6F6861] font-medium tabular-nums">
             Showing <strong className="text-[#5E0006]">{filteredProducts.length}</strong> of {allProducts.length}
           </span>
 
           <button
             type="button"
             onClick={() => setIsMobileFilterOpen(true)}
-            className="md:hidden inline-flex items-center bg-[#FAF8F3] border border-[#EED9B9] text-[#252321] px-3 py-1.5 text-xs font-semibold uppercase tracking-wider rounded-xs"
+            className="md:hidden inline-flex items-center bg-[#FFFFFF] border border-[#E6DDD0] text-[#221F1D] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider rounded-xs"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 mr-1 text-[#5E0006]" />
+            <SlidersHorizontal className="w-3.5 h-3.5 mr-1.5 text-[#5E0006]" />
             <span>Filters</span>
           </button>
         </div>
       </div>
 
       {/* Filter Controls Bar — Desktop */}
-      <div className="hidden md:block bg-[#FFFFFF] border border-[#EED9B9] p-5 rounded-xs space-y-4">
+      <div className="hidden md:block bg-[#FFFFFF]/90 backdrop-blur-[2px] border border-[#E6DDD0] p-5 rounded-xs space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           
           {/* Search Box */}
@@ -273,18 +276,27 @@ export function ProductsPage() {
       </div>
 
       {/* Mobile Filter Drawer */}
-      {isMobileFilterOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Filter Catalog"
-          className="md:hidden fixed inset-0 z-50 bg-[#252321]/60 backdrop-blur-xs flex justify-end"
-          onClick={() => setIsMobileFilterOpen(false)}
-        >
-          <div
-            className="w-full max-w-xs bg-[#FAF8F3] h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {isMobileFilterOpen && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filter Catalog"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="md:hidden fixed inset-0 z-50 bg-[#221F1D]/60 backdrop-blur-xs flex justify-end"
+            onClick={() => setIsMobileFilterOpen(false)}
           >
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+              className="w-full max-w-xs bg-[#FAF8F3] h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto border-l border-[#E6DDD0]"
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="space-y-6">
               <div className="flex items-center justify-between pb-4 border-b border-[#EED9B9]">
                 <h3 className="font-editorial text-xl font-semibold text-[#5E0006]">
@@ -386,9 +398,10 @@ export function ProductsPage() {
                 </button>
               )}
             </div>
-          </div>
-        </div>
-      )}
+          </motion.div>
+        </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Product Grid Results */}
       {filteredProducts.length > 0 ? (

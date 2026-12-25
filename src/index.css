@@ -52,6 +52,7 @@ h1, h2, h3, .editorial-balance {
 
 .font-editorial {
   font-family: "Cormorant Garamond", Georgia, serif;
+  font-feature-settings: "liga" 1, "kern" 1;
 }
 
 .font-mono {
@@ -71,6 +72,105 @@ h1, h2, h3, .editorial-balance {
 .bg-pattern-subtle {
   background-image: radial-gradient(rgba(94, 0, 6, 0.038) 1px, transparent 1px);
   background-size: 28px 28px;
+}
+
+/* Ambient smooth background silk-light drift (compositor-only transform) */
+@keyframes silkDriftA {
+  0%, 100% {
+    transform: translate3d(-4%, -3%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(5%, 4%, 0) scale(1.08);
+  }
+}
+
+@keyframes silkDriftB {
+  0%, 100% {
+    transform: translate3d(4%, 3%, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-5%, -4%, 0) scale(0.96);
+  }
+}
+
+@keyframes latticePan {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(96px, 96px, 0);
+  }
+}
+
+@keyframes heroFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.ambient-wash {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+}
+
+.ambient-wash-burgundy {
+  top: -18%;
+  right: -12%;
+  width: 62vw;
+  height: 62vw;
+  max-width: 920px;
+  max-height: 920px;
+  background: radial-gradient(circle, rgba(94, 0, 6, 0.085) 0%, rgba(94, 0, 6, 0.03) 38%, rgba(94, 0, 6, 0) 70%);
+  animation: silkDriftA 22s ease-in-out infinite;
+}
+
+.ambient-wash-cream {
+  bottom: -20%;
+  left: -14%;
+  width: 68vw;
+  height: 68vw;
+  max-width: 1020px;
+  max-height: 1020px;
+  background: radial-gradient(circle, rgba(238, 217, 185, 0.5) 0%, rgba(238, 217, 185, 0.2) 40%, rgba(238, 217, 185, 0) 72%);
+  animation: silkDriftB 26s ease-in-out infinite;
+}
+
+.ambient-wash-terracotta {
+  top: 34%;
+  left: 28%;
+  width: 50vw;
+  height: 50vw;
+  max-width: 740px;
+  max-height: 740px;
+  background: radial-gradient(circle, rgba(194, 74, 34, 0.055) 0%, rgba(194, 74, 34, 0.02) 40%, rgba(194, 74, 34, 0) 72%);
+  animation: silkDriftA 30s ease-in-out infinite reverse;
+}
+
+.ambient-lattice {
+  animation: latticePan 90s linear infinite;
+  will-change: transform;
+}
+
+.ambient-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+}
+
+.hero-frame-drift {
+  animation: heroFloatSlow 11s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Dark-surface subtle silk shimmer */
+.bg-charcoal-atelier {
+  background-color: #221F1D;
+  background-image:
+    radial-gradient(ellipse 65% 55% at 85% 20%, rgba(94, 0, 6, 0.24), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 15% 85%, rgba(142, 115, 81, 0.14), transparent 65%);
 }
 
 /* Editorial underline link hover (compositor-only scaleX) */
@@ -97,9 +197,22 @@ h1, h2, h3, .editorial-balance {
   transform-origin: left center;
 }
 
+/* Elevated gallery card interaction */
+.editorial-surface {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease;
+}
+
+.editorial-surface:hover {
+  transform: translateY(-2px);
+  border-color: rgba(142, 115, 81, 0.55);
+  box-shadow: 0 18px 40px -26px rgba(34, 31, 29, 0.22);
+}
+
 /* Museum-grade image hover zoom (compositor-only transform) */
 .gallery-image-zoom {
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -107,12 +220,32 @@ h1, h2, h3, .editorial-balance {
   transform: scale(1.045);
 }
 
+/* Primary action tactile settle */
+.btn-luxury {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.24s ease;
+}
+
+.btn-luxury:active {
+  transform: scale(0.985);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+  .ambient-wash,
+  .ambient-lattice,
+  .hero-frame-drift {
+    animation: none !important;
+  }
   .gallery-image-zoom,
-  .link-editorial::after {
+  .link-editorial::after,
+  .editorial-surface,
+  .btn-luxury {
     transition: none !important;
   }
   *,
