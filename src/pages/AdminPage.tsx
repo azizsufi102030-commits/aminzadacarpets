@@ -147,10 +147,31 @@ export function AdminPage() {
         showFeedback('Welcome to AMINZADA CARPETS Admin Portal', 'success');
       }
     } catch (err: any) {
-      if (err?.code === 'auth/popup-closed-by-user') {
+      const code = err?.code || 'unknown';
+      console.error('Google Sign-In failed:', code, err?.message || err);
+      if (code === 'auth/popup-closed-by-user') {
         setAuthError('Sign-in popup was closed before completing.');
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError(
+          'Your browser blocked the Google sign-in popup. Please allow popups for this site and tap Sign in with Google again.'
+        );
+      } else if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        setAuthError(
+          `This domain (${host}) is not authorized for Google Sign-In yet. Add it under Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthError(
+          'Google Sign-In is not enabled in Firebase Authentication for this project. Enable the Google provider in Firebase Console → Authentication → Sign-in method.'
+        );
+      } else if (code === 'auth/cancelled-popup-request') {
+        setAuthError('A previous sign-in popup was cancelled. Please try once more.');
+      } else if (code === 'auth/network-request-failed') {
+        setAuthError('Network error during Google Sign-In. Please check your connection and disable blockers.');
       } else {
-        setAuthError('Google sign-in failed. Please try again or allow popups for this site.');
+        setAuthError(
+          `Google sign-in failed (${code}). ${err?.message ? String(err.message) : 'Please try again or allow popups for this site.'}`
+        );
       }
     } finally {
       setIsSigningIn(false);
