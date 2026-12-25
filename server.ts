@@ -180,6 +180,8 @@ function parseJsonOutput<T>(text: string | undefined): T | null {
   }
 }
 
+const SITE_CLOSED = true;
+
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
@@ -189,10 +191,19 @@ async function startServer() {
     const key = process.env.GEMINI_API_KEY?.trim();
     res.json({
       ok: true,
+      siteClosed: SITE_CLOSED,
       aiConfigured: Boolean(key && key !== 'MY_GEMINI_API_KEY'),
       model: MODEL_NAME,
     });
   });
+
+  if (SITE_CLOSED) {
+    app.use('/api/ai', (_req: Request, res: Response) => {
+      res.status(503).json({
+        error: 'This website is currently closed.',
+      });
+    });
+  }
 
   app.post('/api/ai/concierge', async (req: Request, res: Response) => {
     const ai = getAiClient();

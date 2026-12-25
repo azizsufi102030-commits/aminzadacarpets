@@ -169,7 +169,43 @@ function AppContent() {
   );
 }
 
+const SITE_CLOSED = true;
+
+function WebsiteClosedScreen() {
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.title = 'Website Unavailable';
+      let robots = document.querySelector('meta[name="robots"]');
+      if (!robots) {
+        robots = document.createElement('meta');
+        robots.setAttribute('name', 'robots');
+        document.head.appendChild(robots);
+      }
+      robots.setAttribute('content', 'noindex, nofollow');
+    }
+  }, []);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[#FAF8F3] text-[#221F1D] px-6 py-16">
+      <div className="max-w-md w-full text-center space-y-4 border border-[#E6DDD0] bg-white p-10 sm:p-12">
+        <div className="w-10 h-px bg-[#5E0006] mx-auto" />
+        <h1 className="font-editorial text-3xl sm:text-4xl font-medium tracking-tight text-[#221F1D]">
+          Website Unavailable
+        </h1>
+        <p className="text-sm text-[#6F6861] leading-relaxed">
+          This website has been temporarily closed and is no longer accepting visits or inquiries.
+        </p>
+        <div className="w-10 h-px bg-[#E6DDD0] mx-auto pt-1" />
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
+  if (SITE_CLOSED) {
+    return <WebsiteClosedScreen />;
+  }
+
   return (
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
