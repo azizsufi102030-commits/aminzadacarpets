@@ -128,13 +128,26 @@ service cloud.firestore {
     function isValidSetting(data) {
       return data.keys().hasOnly([
           'whatsappDisplay', 'whatsappDigits', 'telephoneDisplay',
-          'telephoneDial', 'email'
+          'telephoneDial', 'email', 'instagramUrl', 'facebookUrl',
+          'heroEyebrow', 'heroHeading', 'heroHeadingAccent',
+          'heroSubheading', 'heroImageUrl', 'heroPrimaryCtaLabel',
+          'heroSecondaryCtaLabel', 'updatedAt'
         ])
         && isOptionalString(data, 'whatsappDisplay', 80)
         && isOptionalString(data, 'whatsappDigits', 40)
         && isOptionalString(data, 'telephoneDisplay', 80)
         && isOptionalString(data, 'telephoneDial', 40)
-        && isOptionalString(data, 'email', 200);
+        && isOptionalString(data, 'email', 200)
+        && isOptionalString(data, 'instagramUrl', 400)
+        && isOptionalString(data, 'facebookUrl', 400)
+        && isOptionalString(data, 'heroEyebrow', 120)
+        && isOptionalString(data, 'heroHeading', 160)
+        && isOptionalString(data, 'heroHeadingAccent', 160)
+        && isOptionalString(data, 'heroSubheading', 800)
+        && isOptionalString(data, 'heroImageUrl', 350000)
+        && isOptionalString(data, 'heroPrimaryCtaLabel', 80)
+        && isOptionalString(data, 'heroSecondaryCtaLabel', 80)
+        && isOptionalString(data, 'updatedAt', 64);
     }
 
     // Validation Blueprint: Inquiry (strict public create + admin updates)

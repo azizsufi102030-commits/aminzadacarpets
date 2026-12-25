@@ -15,9 +15,11 @@ import { GeometricDivider } from '../components/GeometricDivider';
 import { BUSINESS_CONFIG } from '../config/business';
 import { QuoteRequestData } from '../types';
 import { catalogService } from '../services/catalogService';
+import { useStoreSettings } from '../services/settingsService';
 import { MessageCircle, Mail, Send, CheckCircle2, AlertCircle, ArrowLeft } from 'lucide-react';
 
 export function RequestAQuotePage() {
+  const settings = useStoreSettings();
   const { search } = useRouter();
 
   // Parse query parameters
@@ -131,7 +133,7 @@ export function RequestAQuotePage() {
 
   const handleOpenWhatsApp = () => {
     const msg = generateQuoteMessage();
-    const cleanDigits = BUSINESS_CONFIG.whatsappDigits.replace(/[^\d]/g, '');
+    const cleanDigits = settings.whatsappDigits.replace(/[^\d]/g, '');
     const url = `https://wa.me/${cleanDigits}?text=${encodeURIComponent(msg)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
@@ -139,7 +141,7 @@ export function RequestAQuotePage() {
   const handleOpenEmail = () => {
     const subject = encodeURIComponent(`Quote Request: ${formData.productName} [${formData.sku || 'Carpet'}] - ${formData.fullName}`);
     const body = encodeURIComponent(generateQuoteMessage());
-    window.location.href = `mailto:${BUSINESS_CONFIG.email}?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${settings.email}?subject=${subject}&body=${body}`;
   };
 
   return (

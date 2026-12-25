@@ -15,9 +15,11 @@ import { GeometricDivider } from '../components/GeometricDivider';
 import { BUSINESS_CONFIG } from '../config/business';
 import { GeneralContactData } from '../types';
 import { catalogService } from '../services/catalogService';
+import { useStoreSettings } from '../services/settingsService';
 import { Mail, Phone, MessageCircle, Send, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
 
 export function ContactPage() {
+  const settings = useStoreSettings();
   const [formData, setFormData] = useState<GeneralContactData>({
     fullName: '',
     email: '',
@@ -86,7 +88,7 @@ export function ContactPage() {
 
   const handleOpenWhatsApp = () => {
     const msg = generateWhatsAppMessage();
-    const cleanDigits = BUSINESS_CONFIG.whatsappDigits.replace(/[^\d]/g, '');
+    const cleanDigits = settings.whatsappDigits.replace(/[^\d]/g, '');
     const url = `https://wa.me/${cleanDigits}?text=${encodeURIComponent(msg)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
@@ -94,7 +96,7 @@ export function ContactPage() {
   const handleOpenEmail = () => {
     const subject = encodeURIComponent(formData.subject || `Inquiry from ${formData.fullName}`);
     const body = encodeURIComponent(generateWhatsAppMessage());
-    window.location.href = `mailto:${BUSINESS_CONFIG.email}?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${settings.email}?subject=${subject}&body=${body}`;
   };
 
   return (
@@ -148,10 +150,10 @@ export function ContactPage() {
                 <div>
                   <p className="text-[10px] uppercase tracking-wider text-[#77716B] font-semibold">Email Channel</p>
                   <a
-                    href={`mailto:${BUSINESS_CONFIG.email}`}
+                    href={`mailto:${settings.email}`}
                     className="text-[#252321] hover:text-[#5E0006] font-medium break-all"
                   >
-                    {BUSINESS_CONFIG.email}
+                    {settings.email}
                   </a>
                 </div>
               </div>
@@ -163,10 +165,10 @@ export function ContactPage() {
                 <div>
                   <p className="text-[10px] uppercase tracking-wider text-[#77716B] font-semibold">Telephone Inquiries</p>
                   <a
-                    href={`tel:${BUSINESS_CONFIG.telephoneDial}`}
+                    href={`tel:${settings.telephoneDial}`}
                     className="text-[#252321] hover:text-[#5E0006] font-medium"
                   >
-                    {BUSINESS_CONFIG.telephoneDisplay}
+                    {settings.telephoneDisplay}
                   </a>
                 </div>
               </div>
@@ -178,12 +180,12 @@ export function ContactPage() {
                 <div>
                   <p className="text-[10px] uppercase tracking-wider text-[#77716B] font-semibold">WhatsApp Destination</p>
                   <a
-                    href={BUSINESS_CONFIG.whatsappBaseUrl}
+                    href={settings.whatsappBaseUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[#252321] hover:text-[#25D366] font-medium"
                   >
-                    {BUSINESS_CONFIG.whatsappDisplay}
+                    {settings.whatsappDisplay}
                   </a>
                 </div>
               </div>
@@ -197,7 +199,7 @@ export function ContactPage() {
               </p>
               <div className="space-y-1.5 text-xs">
                 <a
-                  href={BUSINESS_CONFIG.instagramUrl}
+                  href={settings.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-between p-2 bg-[#FAF8F3] hover:bg-[#EED9B9]/30 rounded-xs transition-colors"
@@ -206,7 +208,7 @@ export function ContactPage() {
                   <ExternalLink className="w-3.5 h-3.5 text-[#5E0006]" />
                 </a>
                 <a
-                  href={BUSINESS_CONFIG.facebookUrl}
+                  href={settings.facebookUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-between p-2 bg-[#FAF8F3] hover:bg-[#EED9B9]/30 rounded-xs transition-colors"

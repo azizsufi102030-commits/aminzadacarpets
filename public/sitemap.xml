@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <!-- Core Pages -->
+  <url><loc>https://aminzada.pages.dev/</loc><priority>1.0</priority></url>
+  <url><loc>https://aminzada.pages.dev/collections</loc><priority>0.9</priority></url>
+  <url><loc>https://aminzada.pages.dev/products</loc><priority>0.9</priority></url>
+  <url><loc>https://aminzada.pages.dev/about</loc><priority>0.7</priority></url>
+  <url><loc>https://aminzada.pages.dev/craftsmanship</loc><priority>0.7</priority></url>
+  <url><loc>https://aminzada.pages.dev/quality</loc><priority>0.7</priority></url>
+  <url><loc>https://aminzada.pages.dev/wholesale</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/contact</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/request-a-quote</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/faq</loc><priority>0.6</priority></url>
+  <url><loc>https://aminzada.pages.dev/privacy</loc><priority>0.3</priority></url>
+  <url><loc>https://aminzada.pages.dev/terms</loc><priority>0.3</priority></url>
+
+  <!-- Collections -->
+  <url><loc>https://aminzada.pages.dev/collections/traditional-afghan-inspired-rugs</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/collections/oriental-heritage-designs</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/collections/geometric-pattern-carpets</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/collections/floral-medallion-rugs</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/collections/contemporary-rugs</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/collections/premium-statement-pieces</loc><priority>0.8</priority></url>
+
+  <!-- Catalog Products -->
+  <url><loc>https://aminzada.pages.dev/products/heritage-medallion-rug</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/afghan-geometric-pattern-rug</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/classic-floral-oriental-rug</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/deep-burgundy-statement-carpet</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/terracotta-heritage-rug</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/ivory-minimalist-area-rug</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/charcoal-geometric-carpet</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/traditional-border-pattern-rug</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/vintage-inspired-decorative-rug</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/symmetrical-star-motif-rug</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/botanical-floral-area-rug</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/red-and-cream-medallion-carpet</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/neutral-contemporary-textured-rug</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/large-living-room-statement-carpet</loc><priority>0.8</priority></url>
+  <url><loc>https://aminzada.pages.dev/products/elegant-hallway-runner-rug</loc><priority>0.8</priority></url>
+</urlset>

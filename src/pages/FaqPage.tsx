@@ -20,7 +20,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs';
 import { GeometricDivider } from '../components/GeometricDivider';
 import { ChevronDown, MessageCircle, Mail, Phone, HelpCircle } from 'lucide-react';
 import { Link } from '../router/Router';
-import { BUSINESS_CONFIG } from '../config/business';
+import { useStoreSettings } from '../services/settingsService';
 
 interface FaqItem {
   id: string;
@@ -29,6 +29,7 @@ interface FaqItem {
 }
 
 export function FaqPage() {
+  const settings = useStoreSettings();
   const [openIds, setOpenIds] = useState<string[]>(['faq-inquire', 'faq-photos']);
 
   const toggleAccordion = (id: string) => {
@@ -88,7 +89,7 @@ export function FaqPage() {
       question: 'What is the fastest way to reach AMINZADA CARPETS?',
       answer: (
         <p>
-          For real-time discussions, our official WhatsApp channel at <strong>{BUSINESS_CONFIG.whatsappDisplay}</strong> provides the most immediate response. Alternatively, you can reach us by phone at <strong>{BUSINESS_CONFIG.telephoneDisplay}</strong> or by emailing <strong>{BUSINESS_CONFIG.email}</strong>.
+          For real-time discussions, our official WhatsApp channel at <strong>{settings.whatsappDisplay}</strong> provides the most immediate response. Alternatively, you can reach us by phone at <strong>{settings.telephoneDisplay}</strong> or by emailing <strong>{settings.email}</strong>.
         </p>
       )
     },

@@ -8,6 +8,15 @@
  */
 
 import { BUSINESS_CONFIG } from '../config/business';
+import { getEffectiveStoreSettings } from '../services/settingsService';
+
+function getCleanWhatsAppDigits(): string {
+  const digits =
+    typeof window !== 'undefined'
+      ? getEffectiveStoreSettings().whatsappDigits
+      : BUSINESS_CONFIG.whatsappDigits;
+  return (digits || BUSINESS_CONFIG.whatsappDigits).replace(/[^\d]/g, '');
+}
 
 export interface ProductInquiryParams {
   productName: string;
@@ -59,7 +68,7 @@ export function buildProductWhatsAppUrl(params: ProductInquiryParams): string {
 
   const fullMessage = messageLines.join('\n');
   const encodedMessage = encodeURIComponent(fullMessage);
-  const cleanDigits = BUSINESS_CONFIG.whatsappDigits.replace(/[^\d]/g, '');
+  const cleanDigits = getCleanWhatsAppDigits();
 
   return `https://wa.me/${cleanDigits}?text=${encodedMessage}`;
 }
@@ -68,7 +77,7 @@ export function buildProductWhatsAppUrl(params: ProductInquiryParams): string {
  * Builds a consolidated WhatsApp inquiry URL for multiple saved wishlist rugs.
  */
 export function buildWishlistWhatsAppUrl(items: WishlistInquiryItem[], origin?: string): string {
-  const cleanDigits = BUSINESS_CONFIG.whatsappDigits.replace(/[^\d]/g, '');
+  const cleanDigits = getCleanWhatsAppDigits();
   const baseOrigin = origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
 
   const itemBlocks = items.map((item, idx) => {
@@ -99,7 +108,7 @@ export function buildWishlistWhatsAppUrl(items: WishlistInquiryItem[], origin?: 
  * Builds a general inquiry WhatsApp URL for homepage, contact, or wholesale requests.
  */
 export function buildGeneralWhatsAppUrl(subject?: string, details?: string): string {
-  const cleanDigits = BUSINESS_CONFIG.whatsappDigits.replace(/[^\d]/g, '');
+  const cleanDigits = getCleanWhatsAppDigits();
   
   const lines = [
     `Hello ${BUSINESS_CONFIG.name},`,

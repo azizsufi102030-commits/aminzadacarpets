@@ -10,9 +10,10 @@
 import React from 'react';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { GeometricDivider } from '../components/GeometricDivider';
-import { BUSINESS_CONFIG } from '../config/business';
+import { useStoreSettings } from '../services/settingsService';
 
 export function PrivacyPage() {
+  const settings = useStoreSettings();
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
       <Breadcrumbs items={[{ label: 'Privacy Policy' }]} />
@@ -63,7 +64,7 @@ export function PrivacyPage() {
         <section className="space-y-2">
           <h2 className="font-editorial text-lg font-semibold text-[#5E0006]">4. Information Sharing & Security</h2>
           <p>
-            We do not sell, rent, or trade your contact information to external advertisers or marketing agencies. Data transmitted to our direct email ({BUSINESS_CONFIG.email}) is maintained strictly for commercial relationship management.
+            We do not sell, rent, or trade your contact information to external advertisers or marketing agencies. Data transmitted to our direct email ({settings.email}) is maintained strictly for commercial relationship management.
           </p>
         </section>
 
@@ -72,9 +73,9 @@ export function PrivacyPage() {
           <p>
             For any inquiries regarding your communication records, please contact us at:
             <br />
-            <strong>Email:</strong> {BUSINESS_CONFIG.email}
+            <strong>Email:</strong> {settings.email}
             <br />
-            <strong>WhatsApp:</strong> {BUSINESS_CONFIG.whatsappDisplay}
+            <strong>WhatsApp:</strong> {settings.whatsappDisplay}
           </p>
         </section>
       </div>
@@ -83,6 +84,7 @@ export function PrivacyPage() {
 }
 
 export function TermsPage() {
+  const settings = useStoreSettings();
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
       <Breadcrumbs items={[{ label: 'Terms & Conditions' }]} />
@@ -128,7 +130,7 @@ export function TermsPage() {
         <section className="space-y-2">
           <h2 className="font-editorial text-lg font-semibold text-[#5E0006]">4. Inquiries & Direct Communication</h2>
           <p>
-            To initiate inquiries, customers may use our official WhatsApp channel ({BUSINESS_CONFIG.whatsappDisplay}), telephone line ({BUSINESS_CONFIG.telephoneDisplay}), or verified email ({BUSINESS_CONFIG.email}).
+            To initiate inquiries, customers may use our official WhatsApp channel ({settings.whatsappDisplay}), telephone line ({settings.telephoneDisplay}), or verified email ({settings.email}).
           </p>
         </section>
       </div>

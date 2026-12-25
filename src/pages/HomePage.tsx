@@ -19,10 +19,12 @@ import { CollectionCard } from '../components/CollectionCard';
 import { GeometricDivider } from '../components/GeometricDivider';
 import { BUSINESS_CONFIG } from '../config/business';
 import { buildGeneralWhatsAppUrl } from '../utils/whatsapp';
+import { useStoreSettings } from '../services/settingsService';
 import { ArrowRight, MessageCircle, ShieldCheck, Compass, Sparkles, Sliders } from 'lucide-react';
 
 export function HomePage() {
   const catalog = useCatalog();
+  const settings = useStoreSettings();
   const collections = catalog.getAllCollections();
   // Highlight up to 6 featured products (admin-flagged or curated default)
   const allProducts = catalog.getPublishedProducts();
@@ -46,17 +48,17 @@ export function HomePage() {
               <div className="inline-flex items-center gap-2 border border-[#EED9B9] bg-[#FFFFFF] px-3.5 py-1.5 rounded-xs">
                 <span className="w-2 h-2 rotate-45 bg-[#5E0006]"></span>
                 <span className="text-[11px] uppercase tracking-widest font-semibold text-[#5E0006]">
-                  {BUSINESS_CONFIG.brandPositioning}
+                  {settings.heroEyebrow}
                 </span>
               </div>
 
               <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-[#252321] leading-[1.12]">
-                Timeless Carpets. <br />
-                <span className="italic font-normal text-[#5E0006]">Enduring Heritage.</span>
+                {settings.heroHeading} <br />
+                <span className="italic font-normal text-[#5E0006]">{settings.heroHeadingAccent}</span>
               </h1>
 
               <p className="text-base sm:text-lg text-[#77716B] leading-relaxed max-w-xl font-normal">
-                Discover the patterns, colors, and textures that bring character to extraordinary spaces. Explore a curated presentation of rugs and carpets inspired by the richness of traditional design and the art of living well.
+                {settings.heroSubheading}
               </p>
 
               <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
@@ -64,7 +66,7 @@ export function HomePage() {
                   href="/collections"
                   className="inline-flex items-center justify-center bg-[#5E0006] hover:bg-[#9B0F06] text-[#FAF8F3] px-7 py-3.5 text-xs font-semibold uppercase tracking-widest transition-colors shadow-xs rounded-xs"
                 >
-                  <span>Explore Our Collections</span>
+                  <span>{settings.heroPrimaryCtaLabel}</span>
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Link>
 
@@ -72,7 +74,7 @@ export function HomePage() {
                   href="/wholesale"
                   className="inline-flex items-center justify-center bg-[#FFFFFF] hover:bg-[#FAF8F3] text-[#252321] hover:text-[#5E0006] border border-[#EED9B9] px-7 py-3.5 text-xs font-semibold uppercase tracking-widest transition-colors rounded-xs"
                 >
-                  <span>Wholesale Inquiries</span>
+                  <span>{settings.heroSecondaryCtaLabel}</span>
                 </Link>
               </div>
 
@@ -90,7 +92,7 @@ export function HomePage() {
                 <div className="border border-[#EED9B9] p-2 bg-[#FAF8F3]">
                   <div className="aspect-[5/4] sm:aspect-[4/3] overflow-hidden relative group">
                     <img
-                      src="/assets/aistudio/homepage_hero_showcase_image_b47979ab.webp"
+                      src={settings.heroImageUrl}
                       alt="AMINZADA CARPETS — Luxury Afghan Heritage Carpet in Architectural Living Interior"
                       className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
                     />

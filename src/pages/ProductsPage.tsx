@@ -12,22 +12,38 @@
  * - Mobile filter drawer / collapsible panel
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { catalogService, useCatalog } from '../services/catalogService';
 import { ProductCard } from '../components/ProductCard';
 import { Breadcrumbs } from '../components/Breadcrumbs';
-import { Search, Filter, RotateCcw, X, SlidersHorizontal } from 'lucide-react';
+import { useRouter } from '../router/Router';
+import { useUnitPreference } from '../context/UnitPreferenceContext';
+import { formatDimensionForUnit } from '../utils/dimensions';
+import { Search, Filter, RotateCcw, X, SlidersHorizontal, Ruler } from 'lucide-react';
 
 export function ProductsPage() {
   const catalog = useCatalog();
+  const { search } = useRouter();
+  const { unit, setUnit, openSizeGuide } = useUnitPreference();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCollection, setSelectedCollection] = useState('all');
   const [selectedPattern, setSelectedPattern] = useState('all');
   const [selectedColor, setSelectedColor] = useState('all');
-  const [selectedSize, setSelectedSize] = useState('all');
+  const [selectedSize, setSelectedSize] = useState(() => {
+    const params = new URLSearchParams(search);
+    return params.get('size') || 'all';
+  });
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [sortBy, setSortBy] = useState<'name-asc' | 'name-desc' | 'newest'>('name-asc');
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    const sizeParam = params.get('size');
+    if (sizeParam) {
+      setSelectedSize(sizeParam);
+    }
+  }, [search]);
 
   const collections = catalog.getAllCollections();
 
@@ -57,18 +73,19 @@ export function ProductsPage() {
   }, []);
 
   const sizeOptions = useMemo(() => {
-    return [
+    const sizes = [
       { label: 'All Sizes', value: 'all' },
-      { label: '5 x 8 ft', value: '5 x 8' },
-      { label: '6 x 9 ft', value: '6 x 9' },
-      { label: '8 x 10 ft', value: '8 x 10' },
-      { label: '9 x 12 ft', value: '9 x 12' },
-      { label: '200 x 300 cm', value: '200 x 300' },
-      { label: '250 x 350 cm', value: '250 x 350' },
-      { label: '300 x 400 cm', value: '300 x 400' },
+      { label: formatDimensionForUnit('5 x 8 ft', unit), value: '5 x 8' },
+      { label: formatDimensionForUnit('6 x 9 ft', unit), value: '6 x 9' },
+      { label: formatDimensionForUnit('8 x 10 ft', unit), value: '8 x 10' },
+      { label: formatDimensionForUnit('9 x 12 ft', unit), value: '9 x 12' },
+      { label: formatDimensionForUnit('200 x 300 cm', unit), value: '200 x 300' },
+      { label: formatDimensionForUnit('250 x 350 cm', unit), value: '250 x 350' },
+      { label: formatDimensionForUnit('300 x 400 cm', unit), value: '300 x 400' },
       { label: 'Runner', value: 'runner' },
     ];
-  }, []);
+    return sizes;
+  }, [unit]);
 
   const statusOptions = useMemo(() => {
     return [
@@ -131,9 +148,50 @@ export function ProductsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          {/* CM / FT Toggle */}
+          <div
+            role="group"
+            aria-label="Measurement unit"
+            className="inline-flex border border-[#EED9B9] bg-[#FFFFFF] rounded-xs overflow-hidden"
+          >
+            <button
+              type="button"
+              onClick={() => setUnit('cm')}
+              aria-pressed={unit === 'cm'}
+              className={`px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider cursor-pointer transition-colors ${
+                unit === 'cm'
+                  ? 'bg-[#5E0006] text-[#FAF8F3]'
+                  : 'text-[#252321] hover:text-[#5E0006]'
+              }`}
+            >
+              cm
+            </button>
+            <button
+              type="button"
+              onClick={() => setUnit('ft')}
+              aria-pressed={unit === 'ft'}
+              className={`px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider cursor-pointer transition-colors ${
+                unit === 'ft'
+                  ? 'bg-[#5E0006] text-[#FAF8F3]'
+                  : 'text-[#252321] hover:text-[#5E0006]'
+              }`}
+            >
+              ft
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openSizeGuide('living')}
+            className="inline-flex items-center gap-1.5 bg-[#FFFFFF] hover:bg-[#FAF8F3] border border-[#EED9B9] text-[#5E0006] px-3 py-1.5 text-xs font-semibold uppercase tracking-wider rounded-xs transition-colors cursor-pointer"
+          >
+            <Ruler className="w-3.5 h-3.5" />
+            <span>Size Guide</span>
+          </button>
+
           <span className="text-xs uppercase tracking-wider text-[#77716B] font-medium">
-            Showing <strong className="text-[#5E0006]">{filteredProducts.length}</strong> of {allProducts.length} Designs
+            Showing <strong className="text-[#5E0006]">{filteredProducts.length}</strong> of {allProducts.length}
           </span>
 
           <button

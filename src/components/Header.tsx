@@ -14,12 +14,14 @@ import { Link, useRouter } from '../router/Router';
 import { BUSINESS_CONFIG } from '../config/business';
 import { Menu, X, ArrowUpRight, Heart } from 'lucide-react';
 import { useWishlist } from '../context/WishlistContext';
+import { useStoreSettings } from '../services/settingsService';
 
 export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const { path } = useRouter();
   const { count: wishlistCount, openDrawer } = useWishlist();
+  const settings = useStoreSettings();
 
   useEffect(() => {
     setMounted(true);
@@ -121,13 +123,13 @@ export function Header() {
           </Link>
           <div className="text-xs text-[#77716B] space-y-1.5 text-center">
             <p>
-              <a href={`tel:${BUSINESS_CONFIG.telephoneDial}`} className="hover:text-[#5E0006]">
-                Tel: {BUSINESS_CONFIG.telephoneDisplay}
+              <a href={`tel:${settings.telephoneDial}`} className="hover:text-[#5E0006]">
+                Tel: {settings.telephoneDisplay}
               </a>
             </p>
             <p>
-              <a href={BUSINESS_CONFIG.whatsappBaseUrl} target="_blank" rel="noopener noreferrer" className="hover:text-[#5E0006]">
-                WhatsApp: {BUSINESS_CONFIG.whatsappDisplay}
+              <a href={settings.whatsappBaseUrl} target="_blank" rel="noopener noreferrer" className="hover:text-[#5E0006]">
+                WhatsApp: {settings.whatsappDisplay}
               </a>
             </p>
           </div>
@@ -143,23 +145,23 @@ export function Header() {
         <div className="bg-[#5E0006] text-[#FAF8F3] text-[11px] py-1.5 px-4 hidden md:block">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <span className="tracking-widest uppercase font-medium">
-              {BUSINESS_CONFIG.brandPositioning}
+              {settings.heroEyebrow}
             </span>
             <div className="flex items-center space-x-6">
               <a
-                href={`tel:${BUSINESS_CONFIG.telephoneDial}`}
+                href={`tel:${settings.telephoneDial}`}
                 className="hover:text-[#EED9B9] transition-colors"
               >
-                Tel: {BUSINESS_CONFIG.telephoneDisplay}
+                Tel: {settings.telephoneDisplay}
               </a>
               <span className="text-[#EED9B9]/50">•</span>
               <a
-                href={BUSINESS_CONFIG.whatsappBaseUrl}
+                href={settings.whatsappBaseUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-[#EED9B9] transition-colors"
               >
-                WhatsApp: {BUSINESS_CONFIG.whatsappDisplay}
+                WhatsApp: {settings.whatsappDisplay}
               </a>
             </div>
           </div>

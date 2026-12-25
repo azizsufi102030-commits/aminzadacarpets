@@ -16,12 +16,21 @@ import {
   InquiryRecord,
   AvailabilityStatus,
   InquiryStatus,
+  StoreSettings,
 } from '../types';
 import { BUSINESS_CONFIG } from '../config/business';
 import { auth, googleProvider, uploadCarpetImage } from '../services/firebase';
+import {
+  DEFAULT_HERO_SETTINGS,
+  storeSettingsService,
+} from '../services/settingsService';
 import { isAuthorizedAdminEmail } from '../utils/adminAuth';
 import { getAvailabilityBadge } from '../utils/productDisplay';
 import { downloadInquiriesCsv } from '../utils/csvExport';
+import {
+  summarizeCatalogHealth,
+  getPlaceholderPhotoCount,
+} from '../utils/catalogAudit';
 import {
   Lock,
   Plus,
@@ -30,6 +39,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Eye,
+  EyeOff,
   Camera,
   Layers,
   ShoppingBag,
@@ -45,6 +55,9 @@ import {
   Download,
   ShieldCheck,
   Save,
+  Settings,
+  Copy,
+  ImageOff,
 } from 'lucide-react';
 
 const INQUIRY_STATUS_OPTIONS: { value: InquiryStatus; label: string; badgeClass: string }[] = [
@@ -59,7 +72,7 @@ export function AdminPage() {
   const [authLoading, setAuthLoading] = useState(true);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [authError, setAuthError] = useState('');
-  const [activeTab, setActiveTab] = useState<'products' | 'collections' | 'inquiries' | 'sync'>('products');
+  const [activeTab, setActiveTab] = useState<'products' | 'collections' | 'inquiries' | 'settings' | 'sync'>('products');
 
   const isAdmin = isAuthorizedAdminEmail(authUser?.email, authUser?.emailVerified);
 
@@ -69,6 +82,7 @@ export function AdminPage() {
   const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCollectionFilter, setSelectedCollectionFilter] = useState('all');
+  const [productHealthFilter, setProductHealthFilter] = useState<'all' | 'published' | 'drafts' | 'placeholders' | 'duplicates'>('all');
 
   // Inquiries Pipeline State
   const [inquiryStatusFilter, setInquiryStatusFilter] = useState<'all' | InquiryStatus>('all');
@@ -83,6 +97,29 @@ export function AdminPage() {
   const [feedbackMessage, setFeedbackMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+  // Store & Hero Settings Form State
+  const [settingsForm, setSettingsForm] = useState<StoreSettings>(() => {
+    const eff = storeSettingsService.getEffective();
+    return {
+      whatsappDisplay: eff.whatsappDisplay,
+      whatsappDigits: eff.whatsappDigits,
+      telephoneDisplay: eff.telephoneDisplay,
+      telephoneDial: eff.telephoneDial,
+      email: eff.email,
+      instagramUrl: eff.instagramUrl,
+      facebookUrl: eff.facebookUrl,
+      heroEyebrow: eff.heroEyebrow,
+      heroHeading: eff.heroHeading,
+      heroHeadingAccent: eff.heroHeadingAccent,
+      heroSubheading: eff.heroSubheading,
+      heroImageUrl: eff.heroImageUrl,
+      heroPrimaryCtaLabel: eff.heroPrimaryCtaLabel,
+      heroSecondaryCtaLabel: eff.heroSecondaryCtaLabel,
+    };
+  });
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [isUploadingHero, setIsUploadingHero] = useState(false);
+
   const showFeedback = useCallback((text: string, type: 'success' | 'error') => {
     setFeedbackMessage({ text, type });
     setTimeout(() => {
@@ -91,7 +128,7 @@ export function AdminPage() {
   }, []);
 
   const loadData = useCallback(() => {
-    setProducts(catalogService.getAllProducts());
+    setProducts(catalogService.getAllProductsIncludingDrafts());
     setCollections(catalogService.getAllCollections());
     if (isAdmin) {
       catalogService.getAllInquiries().then((records) => {
@@ -131,7 +168,30 @@ export function AdminPage() {
     const unsubscribe = catalogService.subscribe(() => {
       loadData();
     });
-    return () => unsubscribe();
+    const unsubscribeSettings = storeSettingsService.subscribe(() => {
+      const eff = storeSettingsService.getEffective();
+      setSettingsForm((prev) => ({
+        ...prev,
+        whatsappDisplay: eff.whatsappDisplay,
+        whatsappDigits: eff.whatsappDigits,
+        telephoneDisplay: eff.telephoneDisplay,
+        telephoneDial: eff.telephoneDial,
+        email: eff.email,
+        instagramUrl: eff.instagramUrl,
+        facebookUrl: eff.facebookUrl,
+        heroEyebrow: eff.heroEyebrow,
+        heroHeading: eff.heroHeading,
+        heroHeadingAccent: eff.heroHeadingAccent,
+        heroSubheading: eff.heroSubheading,
+        heroImageUrl: eff.heroImageUrl,
+        heroPrimaryCtaLabel: eff.heroPrimaryCtaLabel,
+        heroSecondaryCtaLabel: eff.heroSecondaryCtaLabel,
+      }));
+    });
+    return () => {
+      unsubscribe();
+      unsubscribeSettings();
+    };
   }, [isAdmin, loadData]);
 
   const handleGoogleSignIn = async () => {
@@ -207,6 +267,7 @@ export function AdminPage() {
     countryOfOrigin: string;
     availabilityStatus: AvailabilityStatus;
     featured: boolean;
+    published: boolean;
     images: {
       front: string;
       back: string;
@@ -230,6 +291,7 @@ export function AdminPage() {
     countryOfOrigin: 'Afghanistan (Northern Traditional Weaving Regions)',
     availabilityStatus: 'in_stock',
     featured: false,
+    published: true,
     images: {
       front: '',
       back: '',
@@ -273,6 +335,7 @@ export function AdminPage() {
       countryOfOrigin: 'Afghanistan',
       availabilityStatus: 'in_stock',
       featured: false,
+      published: true,
       images: {
         front: '',
         back: '',
@@ -302,6 +365,7 @@ export function AdminPage() {
       countryOfOrigin: prod.countryOfOrigin || '',
       availabilityStatus: prod.availabilityStatus || 'in_stock',
       featured: prod.featured === true,
+      published: prod.published !== false,
       images: {
         front: prod.images.find((i) => i.role === 'front')?.url || '',
         back: prod.images.find((i) => i.role === 'back')?.url || '',
@@ -435,12 +499,17 @@ export function AdminPage() {
         seoDescription: `${productForm.name} - Premium Afghan hand-knotted carpet with authentic heritage motifs.`,
         createdAt: editingProduct?.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-        published: true
+        published: productForm.published
       };
 
       await catalogService.saveProduct(productToSave);
       setIsProductModalOpen(false);
-      showFeedback(`Carpet "${productForm.name}" published successfully!`, 'success');
+      showFeedback(
+        productForm.published
+          ? `Carpet "${productForm.name}" published live to storefront!`
+          : `Carpet "${productForm.name}" saved as Draft (hidden from storefront).`,
+        'success'
+      );
     } catch (err) {
       console.error(err);
       showFeedback('Failed to save carpet. Please check connection.', 'error');
@@ -476,6 +545,25 @@ export function AdminPage() {
       );
     } catch {
       showFeedback('Could not update featured status.', 'error');
+    }
+  };
+
+  const handleTogglePublished = async (prod: Product) => {
+    const nextPublished = prod.published === false;
+    try {
+      await catalogService.saveProduct({
+        ...prod,
+        published: nextPublished,
+        updatedAt: new Date().toISOString(),
+      });
+      showFeedback(
+        nextPublished
+          ? `"${prod.name}" published live to storefront.`
+          : `"${prod.name}" hidden from storefront (Draft).`,
+        'success'
+      );
+    } catch {
+      showFeedback('Could not update publish status.', 'error');
     }
   };
 
@@ -642,6 +730,51 @@ export function AdminPage() {
     }
   };
 
+  const handleHeroImageUpload = async (file: File) => {
+    setIsUploadingHero(true);
+    try {
+      const url = await uploadCarpetImage(file, 'hero');
+      setSettingsForm((prev) => ({ ...prev, heroImageUrl: url }));
+      showFeedback('Hero image uploaded! Click Save Settings to publish.', 'success');
+    } catch {
+      showFeedback('Failed to upload hero image.', 'error');
+    } finally {
+      setIsUploadingHero(false);
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settingsForm.whatsappDisplay.trim()) {
+      showFeedback('WhatsApp display number is required.', 'error');
+      return;
+    }
+    if (!settingsForm.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settingsForm.email.trim())) {
+      showFeedback('Please enter a valid contact email address.', 'error');
+      return;
+    }
+
+    setIsSavingSettings(true);
+    try {
+      const cleanDigits = settingsForm.whatsappDisplay.replace(/[^\d]/g, '');
+      const cleanDial = settingsForm.telephoneDisplay.replace(/[^+\d]/g, '');
+      await storeSettingsService.save({
+        ...settingsForm,
+        whatsappDigits: cleanDigits || settingsForm.whatsappDigits,
+        telephoneDial: cleanDial || settingsForm.telephoneDial,
+      });
+      showFeedback('Store contact details and homepage hero updated live!', 'success');
+    } catch (err) {
+      console.error('Failed to save settings:', err);
+      showFeedback('Could not save settings. Please check your connection.', 'error');
+    } finally {
+      setIsSavingSettings(false);
+    }
+  };
+
+  // Compute catalog health metrics (drafts, placeholders, duplicates)
+  const catalogHealth = useMemo(() => summarizeCatalogHealth(products), [products]);
+
   // Filter products for display
   const filteredProducts = products.filter((p) => {
     const matchesSearch =
@@ -653,7 +786,18 @@ export function AdminPage() {
     const matchesCollection =
       selectedCollectionFilter === 'all' || p.collectionId === selectedCollectionFilter;
 
-    return matchesSearch && matchesCollection;
+    let matchesHealth = true;
+    if (productHealthFilter === 'published') {
+      matchesHealth = p.published !== false;
+    } else if (productHealthFilter === 'drafts') {
+      matchesHealth = p.published === false;
+    } else if (productHealthFilter === 'placeholders') {
+      matchesHealth = getPlaceholderPhotoCount(p) > 0;
+    } else if (productHealthFilter === 'duplicates') {
+      matchesHealth = catalogHealth.duplicateIds.has(p.id);
+    }
+
+    return matchesSearch && matchesCollection && matchesHealth;
   });
 
   // ---------------- AUTH SCREENS ----------------
@@ -866,6 +1010,19 @@ export function AdminPage() {
 
             <button
               type="button"
+              onClick={() => setActiveTab('settings')}
+              className={`flex items-center gap-2 py-2 px-3 text-xs uppercase tracking-wider font-semibold border-b-2 whitespace-nowrap transition-colors ${
+                activeTab === 'settings'
+                  ? 'border-[#5E0006] text-[#5E0006]'
+                  : 'border-transparent text-[#77716B] hover:text-[#252321]'
+              }`}
+            >
+              <Settings className="w-4 h-4" />
+              <span>Store & Hero</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveTab('sync')}
               className={`flex items-center gap-2 py-2 px-3 text-xs uppercase tracking-wider font-semibold border-b-2 whitespace-nowrap transition-colors ${
                 activeTab === 'sync'
@@ -936,31 +1093,98 @@ export function AdminPage() {
 
             </div>
 
+            {/* Catalog Health & Quick Filter Bar */}
+            <div className="bg-[#FFFFFF] border border-[#EED9B9] rounded-xs p-4 space-y-3 shadow-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                {([
+                  { key: 'all', label: `All (${catalogHealth.total})`, activeClass: 'bg-[#5E0006] text-[#FAF8F3] border-[#5E0006]' },
+                  { key: 'published', label: `Live (${catalogHealth.published})`, activeClass: 'bg-[#252321] text-[#FAF8F3] border-[#252321]' },
+                  { key: 'drafts', label: `Drafts (${catalogHealth.drafts})`, activeClass: 'bg-[#77716B] text-white border-[#77716B]' },
+                  { key: 'placeholders', label: `Needs Photos (${catalogHealth.missingSomePhotos})`, activeClass: 'bg-[#D53E0F] text-white border-[#D53E0F]' },
+                  { key: 'duplicates', label: `Duplicates (${catalogHealth.duplicateIds.size})`, activeClass: 'bg-[#9B0F06] text-white border-[#9B0F06]' },
+                ] as const).map((chip) => {
+                  const isActive = productHealthFilter === chip.key;
+                  return (
+                    <button
+                      key={chip.key}
+                      type="button"
+                      onClick={() => setProductHealthFilter(chip.key)}
+                      aria-pressed={isActive}
+                      className={`px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider border rounded-xs transition-colors cursor-pointer ${
+                        isActive
+                          ? chip.activeClass
+                          : 'bg-[#FAF8F3] text-[#252321] border-[#EED9B9] hover:border-[#5E0006]'
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {(catalogHealth.duplicateIds.size > 0 || catalogHealth.missingSomePhotos > 0) && (
+                <div className="flex items-start gap-2.5 bg-[#FAF8F3] border border-[#D53E0F]/30 px-3.5 py-2.5 rounded-xs text-[11px] text-[#252321]">
+                  <AlertCircle className="w-4 h-4 text-[#D53E0F] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">
+                    <strong>Catalog Health Check:</strong>{' '}
+                    {catalogHealth.duplicateIds.size > 0 && (
+                      <span>
+                        Found <strong>{catalogHealth.duplicateIds.size}</strong> rugs sharing a duplicate name or SKU
+                        {catalogHealth.missingSomePhotos > 0 ? ', and ' : '. '}
+                      </span>
+                    )}
+                    {catalogHealth.missingSomePhotos > 0 && (
+                      <span>
+                        <strong>{catalogHealth.missingSomePhotos}</strong> rugs still contain placeholder artwork in one or more photo slots.
+                      </span>
+                    )}{' '}
+                    Nothing was auto-deleted — tap a filter above to review, hide as Draft, or replace photos.
+                  </p>
+                </div>
+              )}
+            </div>
+
             {/* Products List / Grid */}
             {filteredProducts.length === 0 ? (
               <div className="bg-[#FFFFFF] border border-[#EED9B9] p-12 text-center space-y-4 rounded-xs">
                 <ShoppingBag className="w-12 h-12 text-[#EED9B9] mx-auto" />
                 <h3 className="font-editorial text-xl text-[#252321]">No carpets match your filter</h3>
-                <p className="text-xs text-[#77716B]">Try adjusting your search query or collection filter.</p>
-                <button
-                  type="button"
-                  onClick={openAddProductModal}
-                  className="inline-flex items-center text-xs font-semibold uppercase tracking-wider text-[#5E0006] border-b border-[#5E0006] pb-1"
-                >
-                  <Plus className="w-3.5 h-3.5 mr-1" />
-                  <span>Create a New Carpet</span>
-                </button>
+                <p className="text-xs text-[#77716B]">Try adjusting your search query, collection filter, or health filter.</p>
+                <div className="flex flex-wrap items-center justify-center gap-4">
+                  {productHealthFilter !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setProductHealthFilter('all')}
+                      className="inline-flex items-center text-xs font-semibold uppercase tracking-wider text-[#252321] border-b border-[#252321] pb-1 cursor-pointer"
+                    >
+                      Show All Carpets
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={openAddProductModal}
+                    className="inline-flex items-center text-xs font-semibold uppercase tracking-wider text-[#5E0006] border-b border-[#5E0006] pb-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 mr-1" />
+                    <span>Create a New Carpet</span>
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredProducts.map((prod) => {
                   const frontImage = prod.images.find((i) => i.role === 'front')?.url || prod.images[0]?.url;
                   const availability = getAvailabilityBadge(prod.availabilityStatus);
+                  const isDraft = prod.published === false;
+                  const isDuplicate = catalogHealth.duplicateIds.has(prod.id);
+                  const placeholderCount = getPlaceholderPhotoCount(prod);
 
                   return (
                     <div
                       key={prod.id}
-                      className="bg-[#FFFFFF] border border-[#EED9B9] rounded-xs overflow-hidden shadow-xs hover:border-[#5E0006] transition-colors flex flex-col justify-between"
+                      className={`bg-[#FFFFFF] border rounded-xs overflow-hidden shadow-xs hover:border-[#5E0006] transition-colors flex flex-col justify-between ${
+                        isDraft ? 'border-[#77716B]/50 opacity-90' : 'border-[#EED9B9]'
+                      }`}
                     >
                       <div>
                         {/* Image Preview with Badges */}
@@ -968,10 +1192,16 @@ export function AdminPage() {
                           <img
                             src={frontImage}
                             alt={prod.name}
-                            className={`w-full h-full object-cover ${availability.isSold ? 'opacity-75 grayscale-[20%]' : ''}`}
+                            className={`w-full h-full object-cover ${availability.isSold || isDraft ? 'opacity-70 grayscale-[25%]' : ''}`}
                             loading="lazy"
                           />
                           <div className="absolute top-2 left-2 flex flex-wrap gap-1 max-w-[78%]">
+                            {isDraft && (
+                              <span className="text-[10px] uppercase tracking-wider font-semibold bg-[#77716B] text-white px-2 py-0.5 rounded-xs inline-flex items-center gap-1">
+                                <EyeOff className="w-2.5 h-2.5" />
+                                Draft
+                              </span>
+                            )}
                             <span className="text-[10px] uppercase tracking-wider font-semibold bg-[#252321]/90 text-white px-2 py-0.5 rounded-xs backdrop-blur-xs">
                               {prod.collectionName}
                             </span>
@@ -1009,6 +1239,23 @@ export function AdminPage() {
                             {prod.shortDescription}
                           </p>
 
+                          {(isDuplicate || placeholderCount > 0) && (
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                              {isDuplicate && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider bg-[#9B0F06]/10 border border-[#9B0F06]/30 text-[#9B0F06] px-2 py-0.5 rounded-xs">
+                                  <Copy className="w-2.5 h-2.5" />
+                                  Duplicate
+                                </span>
+                              )}
+                              {placeholderCount > 0 && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider bg-[#D53E0F]/10 border border-[#D53E0F]/30 text-[#D53E0F] px-2 py-0.5 rounded-xs">
+                                  <ImageOff className="w-2.5 h-2.5" />
+                                  {placeholderCount}/4 Placeholder
+                                </span>
+                              )}
+                            </div>
+                          )}
+
                           <div className="pt-2 border-t border-[#FAF8F3] flex flex-wrap gap-1">
                             {prod.availableSizes.slice(0, 2).map((s, idx) => (
                               <span key={idx} className="text-[10px] bg-[#FAF8F3] border border-[#EED9B9] text-[#252321] px-2 py-0.5 rounded-xs">
@@ -1025,22 +1272,47 @@ export function AdminPage() {
                       </div>
 
                       {/* Card Actions */}
-                      <div className="p-3 bg-[#FAF8F3] border-t border-[#EED9B9] flex items-center justify-between">
-                        <a
-                          href={`/products/${prod.slug}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-[#77716B] hover:text-[#5E0006] flex items-center gap-1"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Preview</span>
-                        </a>
-
+                      <div className="p-3 bg-[#FAF8F3] border-t border-[#EED9B9] flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
+                          <a
+                            href={`/products/${prod.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-[#77716B] hover:text-[#5E0006] flex items-center gap-1"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Preview</span>
+                          </a>
+
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePublished(prod)}
+                            title={isDraft ? 'Publish live to storefront' : 'Hide from storefront (save as Draft)'}
+                            className={`inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-semibold px-2 py-1 rounded-xs border transition-colors cursor-pointer ${
+                              isDraft
+                                ? 'bg-[#FFFFFF] border-[#77716B]/50 text-[#77716B] hover:border-[#5E0006] hover:text-[#5E0006]'
+                                : 'bg-[#25D366]/10 border-[#25D366]/40 text-[#15803d] hover:bg-[#FAF8F3] hover:text-[#77716B]'
+                            }`}
+                          >
+                            {isDraft ? (
+                              <>
+                                <EyeOff className="w-3 h-3" />
+                                <span>Draft</span>
+                              </>
+                            ) : (
+                              <>
+                                <CheckCircle2 className="w-3 h-3" />
+                                <span>Live</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => openEditProductModal(prod)}
-                            className="inline-flex items-center text-xs text-[#5E0006] hover:bg-[#EED9B9]/30 p-1.5 rounded-xs transition-colors font-medium"
+                            className="inline-flex items-center text-xs text-[#5E0006] hover:bg-[#EED9B9]/30 p-1.5 rounded-xs transition-colors font-medium cursor-pointer"
                           >
                             <Edit className="w-3.5 h-3.5 mr-1" />
                             <span>Edit</span>
@@ -1049,7 +1321,8 @@ export function AdminPage() {
                           <button
                             type="button"
                             onClick={() => handleDeleteProduct(prod.id, prod.name)}
-                            className="inline-flex items-center text-xs text-[#D53E0F] hover:bg-[#D53E0F]/10 p-1.5 rounded-xs transition-colors"
+                            className="inline-flex items-center text-xs text-[#D53E0F] hover:bg-[#D53E0F]/10 p-1.5 rounded-xs transition-colors cursor-pointer"
+                            aria-label={`Delete ${prod.name}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1348,7 +1621,285 @@ export function AdminPage() {
           </div>
         )}
 
-        {/* ================= TAB 4: CLOUD SYNC & TOOLS ================= */}
+        {/* ================= TAB 4: STORE SETTINGS & HERO EDITOR ================= */}
+        {activeTab === 'settings' && (
+          <form onSubmit={handleSaveSettings} className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EED9B9] pb-4">
+              <div>
+                <span className="text-xs uppercase tracking-widest text-[#D53E0F] font-semibold">
+                  Live Storefront Control
+                </span>
+                <h2 className="font-editorial text-2xl sm:text-3xl text-[#252321] font-medium mt-0.5">
+                  Contact Info & Homepage Hero
+                </h2>
+                <p className="text-xs text-[#77716B] mt-1">
+                  Changes apply immediately across the Header, Footer, WhatsApp inquiry buttons, Contact page, and Homepage hero banner.
+                </p>
+              </div>
+              <button
+                type="submit"
+                disabled={isSavingSettings}
+                className="inline-flex items-center justify-center bg-[#5E0006] hover:bg-[#9B0F06] disabled:opacity-50 text-[#FAF8F3] px-6 py-3 text-xs font-semibold uppercase tracking-widest rounded-xs transition-colors shadow-xs cursor-pointer shrink-0"
+              >
+                <Save className="w-4 h-4 mr-2" />
+                <span>{isSavingSettings ? 'Saving...' : 'Save Store & Hero'}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Contact & Social Card */}
+              <div className="lg:col-span-5 bg-[#FFFFFF] border border-[#EED9B9] p-6 rounded-xs space-y-4">
+                <h3 className="font-editorial text-xl font-medium text-[#252321] border-b border-[#FAF8F3] pb-2">
+                  Contact & Social Details
+                </h3>
+
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-[#252321] font-semibold mb-1">
+                    WhatsApp Number (Display & Link) <span className="text-[#D53E0F]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={settingsForm.whatsappDisplay}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSettingsForm((prev) => ({
+                        ...prev,
+                        whatsappDisplay: val,
+                        whatsappDigits: val.replace(/[^\d]/g, ''),
+                      }));
+                    }}
+                    placeholder="+93 78 196 4444"
+                    className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
+                  />
+                  <p className="text-[10px] text-[#77716B] mt-1 font-mono">
+                    wa.me link: https://wa.me/{(settingsForm.whatsappDigits || settingsForm.whatsappDisplay).replace(/[^\d]/g, '') || '...'}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-[#252321] font-semibold mb-1">
+                    Telephone Number
+                  </label>
+                  <input
+                    type="text"
+                    value={settingsForm.telephoneDisplay}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSettingsForm((prev) => ({
+                        ...prev,
+                        telephoneDisplay: val,
+                        telephoneDial: val.replace(/[^+\d]/g, ''),
+                      }));
+                    }}
+                    placeholder="+93 78 642 4295"
+                    className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-[#252321] font-semibold mb-1">
+                    Business Email <span className="text-[#D53E0F]">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    value={settingsForm.email}
+                    onChange={(e) => setSettingsForm((prev) => ({ ...prev, email: e.target.value }))}
+                    placeholder="info@example.com"
+                    className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
+                  />
+                </div>
+
+                <div className="pt-2 border-t border-[#FAF8F3] space-y-3">
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-[#252321] font-semibold mb-1">
+                      Instagram URL
+                    </label>
+                    <input
+                      type="url"
+                      value={settingsForm.instagramUrl || ''}
+                      onChange={(e) => setSettingsForm((prev) => ({ ...prev, instagramUrl: e.target.value }))}
+                      placeholder="https://www.instagram.com/..."
+                      className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-[#252321] font-semibold mb-1">
+                      Facebook URL
+                    </label>
+                    <input
+                      type="url"
+                      value={settingsForm.facebookUrl || ''}
+                      onChange={(e) => setSettingsForm((prev) => ({ ...prev, facebookUrl: e.target.value }))}
+                      placeholder="https://www.facebook.com/..."
+                      className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Homepage Hero Editor Card */}
+              <div className="lg:col-span-7 bg-[#FFFFFF] border border-[#EED9B9] p-6 rounded-xs space-y-5">
+                <div className="flex items-center justify-between border-b border-[#FAF8F3] pb-2">
+                  <h3 className="font-editorial text-xl font-medium text-[#252321]">
+                    Homepage Hero Banner
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSettingsForm((prev) => ({
+                        ...prev,
+                        ...DEFAULT_HERO_SETTINGS,
+                      }))
+                    }
+                    className="text-[10px] uppercase tracking-wider text-[#77716B] hover:text-[#5E0006] underline cursor-pointer"
+                  >
+                    Reset Hero Defaults
+                  </button>
+                </div>
+
+                {/* Live Mini Preview */}
+                <div className="bg-[#FAF8F3] border border-[#EED9B9] p-4 rounded-xs grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                  <div className="sm:col-span-7 space-y-1.5">
+                    <span className="inline-block text-[9px] uppercase tracking-widest text-[#5E0006] font-semibold border border-[#EED9B9] bg-[#FFFFFF] px-2 py-0.5">
+                      {settingsForm.heroEyebrow || DEFAULT_HERO_SETTINGS.heroEyebrow}
+                    </span>
+                    <p className="font-editorial text-xl leading-tight text-[#252321] font-medium">
+                      {settingsForm.heroHeading || DEFAULT_HERO_SETTINGS.heroHeading}{' '}
+                      <span className="italic font-normal text-[#5E0006]">
+                        {settingsForm.heroHeadingAccent || DEFAULT_HERO_SETTINGS.heroHeadingAccent}
+                      </span>
+                    </p>
+                    <p className="text-[10px] text-[#77716B] line-clamp-2">
+                      {settingsForm.heroSubheading || DEFAULT_HERO_SETTINGS.heroSubheading}
+                    </p>
+                    <div className="flex gap-2 pt-1">
+                      <span className="bg-[#5E0006] text-[#FAF8F3] text-[9px] uppercase tracking-wider px-2.5 py-1">
+                        {settingsForm.heroPrimaryCtaLabel || DEFAULT_HERO_SETTINGS.heroPrimaryCtaLabel}
+                      </span>
+                      <span className="bg-[#FFFFFF] border border-[#EED9B9] text-[#252321] text-[9px] uppercase tracking-wider px-2.5 py-1">
+                        {settingsForm.heroSecondaryCtaLabel || DEFAULT_HERO_SETTINGS.heroSecondaryCtaLabel}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="sm:col-span-5">
+                    <div className="aspect-[4/3] overflow-hidden border border-[#5E0006] bg-[#FFFFFF] p-1">
+                      <img
+                        src={settingsForm.heroImageUrl || DEFAULT_HERO_SETTINGS.heroImageUrl}
+                        alt="Hero Banner Preview"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] uppercase tracking-wider text-[#252321] font-semibold mb-1">
+                      Top Eyebrow & Brand Bar Text
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.heroEyebrow || ''}
+                      onChange={(e) => setSettingsForm((prev) => ({ ...prev, heroEyebrow: e.target.value }))}
+                      className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-[#252321] font-semibold mb-1">
+                      Hero Heading (Line 1)
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.heroHeading || ''}
+                      onChange={(e) => setSettingsForm((prev) => ({ ...prev, heroHeading: e.target.value }))}
+                      className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-[#252321] font-semibold mb-1">
+                      Hero Accent Line (Italic Burgundy)
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.heroHeadingAccent || ''}
+                      onChange={(e) => setSettingsForm((prev) => ({ ...prev, heroHeadingAccent: e.target.value }))}
+                      className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] uppercase tracking-wider text-[#252321] font-semibold mb-1">
+                      Hero Subheading
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={settingsForm.heroSubheading || ''}
+                      onChange={(e) => setSettingsForm((prev) => ({ ...prev, heroSubheading: e.target.value }))}
+                      className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-[#252321] font-semibold mb-1">
+                      Primary Button Label
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.heroPrimaryCtaLabel || ''}
+                      onChange={(e) => setSettingsForm((prev) => ({ ...prev, heroPrimaryCtaLabel: e.target.value }))}
+                      className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-[#252321] font-semibold mb-1">
+                      Secondary Button Label
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.heroSecondaryCtaLabel || ''}
+                      onChange={(e) => setSettingsForm((prev) => ({ ...prev, heroSecondaryCtaLabel: e.target.value }))}
+                      className="w-full bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2 space-y-2">
+                    <label className="block text-[11px] uppercase tracking-wider text-[#252321] font-semibold">
+                      Hero Showcase Image
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={settingsForm.heroImageUrl || ''}
+                        onChange={(e) => setSettingsForm((prev) => ({ ...prev, heroImageUrl: e.target.value }))}
+                        placeholder="/assets/... or https://..."
+                        className="flex-1 bg-[#FAF8F3] border border-[#EED9B9] px-3 py-2 text-xs text-[#252321] rounded-xs focus:outline-hidden focus:border-[#5E0006]"
+                      />
+                      <label className="inline-flex items-center justify-center gap-1.5 bg-[#FAF8F3] hover:bg-[#EED9B9]/40 border border-[#EED9B9] text-[#5E0006] px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-xs cursor-pointer shrink-0">
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>{isUploadingHero ? 'Uploading...' : 'Upload Photo'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleHeroImageUpload(file);
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {/* ================= TAB 5: CLOUD SYNC & TOOLS ================= */}
         {activeTab === 'sync' && (
           <div className="max-w-2xl mx-auto space-y-6">
             <div className="bg-[#FFFFFF] border-2 border-[#5E0006] p-6 sm:p-8 rounded-xs space-y-6 shadow-md">
@@ -1484,19 +2035,38 @@ export function AdminPage() {
                   </select>
                 </div>
 
-                <div className="sm:col-span-2">
-                  <label className="inline-flex items-center gap-2.5 bg-[#FAF8F3] border border-[#EED9B9] px-3.5 py-2.5 rounded-xs cursor-pointer select-none">
+                <div className="sm:col-span-2 flex flex-col sm:flex-row gap-3">
+                  <label className="inline-flex items-center gap-2.5 bg-[#FAF8F3] border border-[#EED9B9] px-3.5 py-2.5 rounded-xs cursor-pointer select-none flex-1">
+                    <input
+                      type="checkbox"
+                      checked={productForm.published}
+                      onChange={(e) => setProductForm({ ...productForm, published: e.target.checked })}
+                      className="w-4 h-4 accent-[#5E0006]"
+                    />
+                    <span className="flex flex-col">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[#252321]">
+                        {productForm.published ? 'Published on Storefront' : 'Saved as Draft (Hidden)'}
+                      </span>
+                      <span className="text-[11px] text-[#77716B]">
+                        Uncheck to hide unfinished rugs from shoppers
+                      </span>
+                    </span>
+                  </label>
+
+                  <label className="inline-flex items-center gap-2.5 bg-[#FAF8F3] border border-[#EED9B9] px-3.5 py-2.5 rounded-xs cursor-pointer select-none flex-1">
                     <input
                       type="checkbox"
                       checked={productForm.featured}
                       onChange={(e) => setProductForm({ ...productForm, featured: e.target.checked })}
                       className="w-4 h-4 accent-[#5E0006]"
                     />
-                    <span className="text-xs font-semibold uppercase tracking-wider text-[#252321]">
-                      Feature on Homepage
-                    </span>
-                    <span className="text-[11px] text-[#77716B]">
-                      Pin this carpet to the homepage Featured Rugs gallery
+                    <span className="flex flex-col">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[#252321]">
+                        Feature on Homepage
+                      </span>
+                      <span className="text-[11px] text-[#77716B]">
+                        Pin this carpet to Featured Rugs
+                      </span>
                     </span>
                   </label>
                 </div>
@@ -1771,10 +2341,16 @@ export function AdminPage() {
                   {uploadingImageRole !== null
                     ? 'Uploading Photo...'
                     : isSaving
-                    ? 'Publishing...'
+                    ? productForm.published
+                      ? 'Publishing...'
+                      : 'Saving Draft...'
                     : editingProduct
-                    ? 'Save Changes'
-                    : 'Publish Carpet to Live Site'}
+                    ? productForm.published
+                      ? 'Save Changes'
+                      : 'Save Draft Changes'
+                    : productForm.published
+                    ? 'Publish Carpet to Live Site'
+                    : 'Save Carpet as Draft'}
                 </button>
               </div>
 

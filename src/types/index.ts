@@ -128,3 +128,21 @@ export interface InquiryRecord {
   createdAt: string;
   updatedAt?: string;
 }
+
+export interface StoreSettings {
+  whatsappDisplay: string;
+  whatsappDigits: string;
+  telephoneDisplay: string;
+  telephoneDial: string;
+  email: string;
+  instagramUrl?: string;
+  facebookUrl?: string;
+  heroEyebrow?: string;
+  heroHeading?: string;
+  heroHeadingAccent?: string;
+  heroSubheading?: string;
+  heroImageUrl?: string;
+  heroPrimaryCtaLabel?: string;
+  heroSecondaryCtaLabel?: string;
+  updatedAt?: string;
+}

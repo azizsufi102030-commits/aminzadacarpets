@@ -13,9 +13,12 @@ import { useCatalog } from '../services/catalogService';
 import { Link } from '../router/Router';
 import { buildWishlistWhatsAppUrl } from '../utils/whatsapp';
 import { getAvailabilityBadge } from '../utils/productDisplay';
+import { useUnitPreference } from '../context/UnitPreferenceContext';
+import { formatDimensionForUnit } from '../utils/dimensions';
 
 export function WishlistDrawer() {
   const { items, isDrawerOpen, closeDrawer, removeItem, clearAll, updateSize } = useWishlist();
+  const { unit } = useUnitPreference();
   const catalog = useCatalog();
   const allProducts = catalog.getPublishedProducts();
 
@@ -175,7 +178,7 @@ export function WishlistDrawer() {
                         >
                           {product.availableSizes.map((s) => (
                             <option key={s} value={s}>
-                              {s}
+                              {formatDimensionForUnit(s, unit) || s}
                             </option>
                           ))}
                         </select>

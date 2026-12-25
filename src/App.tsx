@@ -10,6 +10,8 @@ import { Footer } from './components/Footer';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { WishlistProvider } from './context/WishlistContext';
 import { WishlistDrawer } from './components/WishlistDrawer';
+import { UnitPreferenceProvider } from './context/UnitPreferenceContext';
+import { SizeGuideModal } from './components/SizeGuideModal';
 
 // Pages
 import { HomePage } from './pages/HomePage';
@@ -34,20 +36,25 @@ function AppContent() {
   const { path } = useRouter();
   const { routeName, params } = parseRoute(path);
 
-  // Dynamic document title update per route
+  // Dynamic document title, meta description, OpenGraph, and canonical URL per route
   useEffect(() => {
     let title = BUSINESS_CONFIG.meta.siteTitle;
+    let description = BUSINESS_CONFIG.meta.siteDescription;
 
     if (routeName === 'collections') {
       title = `Carpet Collections | ${BUSINESS_CONFIG.name}`;
+      description = 'Explore curated Afghan heritage, geometric, floral medallion, oriental, and contemporary carpet collections.';
     } else if (routeName === 'collection-detail' && params.slug) {
       const col = catalogService.getCollectionBySlug(params.slug);
       title = col ? col.seoTitle : `Collection | ${BUSINESS_CONFIG.name}`;
+      description = col ? col.seoDescription : description;
     } else if (routeName === 'products') {
       title = `Rugs & Carpet Catalog | ${BUSINESS_CONFIG.name}`;
+      description = 'Filter handcrafted rugs and carpets by collection, pattern, color, size in cm or ft, and availability.';
     } else if (routeName === 'product-detail' && params.slug) {
       const prod = catalogService.getProductBySlug(params.slug);
       title = prod ? prod.seoTitle : `Product Detail | ${BUSINESS_CONFIG.name}`;
+      description = prod ? prod.seoDescription : description;
     } else if (routeName === 'about') {
       title = `About Us — Where Heritage Meets the Art of Living | ${BUSINESS_CONFIG.name}`;
     } else if (routeName === 'craftsmanship') {
@@ -74,6 +81,24 @@ function AppContent() {
 
     if (typeof document !== 'undefined') {
       document.title = title;
+      const canonicalUrl =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}${window.location.pathname}`
+          : 'https://aminzada.pages.dev/';
+
+      const setMeta = (selector: string, content: string) => {
+        const el = document.querySelector(selector);
+        if (el) el.setAttribute('content', content);
+      };
+      setMeta('meta[name="description"]', description);
+      setMeta('meta[property="og:title"]', title);
+      setMeta('meta[property="og:description"]', description);
+      setMeta('meta[property="og:url"]', canonicalUrl);
+      setMeta('meta[name="twitter:title"]', title);
+      setMeta('meta[name="twitter:description"]', description);
+
+      const canonicalEl = document.querySelector('link[rel="canonical"]');
+      if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
     }
   }, [routeName, params.slug]);
 
@@ -126,6 +151,7 @@ function AppContent() {
       </main>
       <Footer />
       <WishlistDrawer />
+      <SizeGuideModal />
     </div>
   );
 }
@@ -134,9 +160,11 @@ export default function App() {
   return (
     <ErrorBoundary>
       <RouterProvider>
-        <WishlistProvider>
-          <AppContent />
-        </WishlistProvider>
+        <UnitPreferenceProvider>
+          <WishlistProvider>
+            <AppContent />
+          </WishlistProvider>
+        </UnitPreferenceProvider>
       </RouterProvider>
     </ErrorBoundary>
   );

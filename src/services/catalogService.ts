@@ -400,6 +400,10 @@ class HybridFirestoreCatalogRepository implements ICatalogRepository {
     return this.products.filter((p) => p.published);
   }
 
+  getAllProductsIncludingDrafts(): Product[] {
+    return [...this.products];
+  }
+
   getPublishedProducts(): Product[] {
     return this.products.filter((p) => p.published);
   }
@@ -564,6 +568,7 @@ export function useCatalog() {
     () => ({
       version,
       getAllProducts: () => catalogService.getAllProducts(),
+      getAllProductsIncludingDrafts: () => catalogService.getAllProductsIncludingDrafts(),
       getPublishedProducts: () => catalogService.getPublishedProducts(),
       getProductBySlug: (slug: string) => catalogService.getProductBySlug(slug),
       getProductsByCollection: (col: string) => catalogService.getProductsByCollection(col),

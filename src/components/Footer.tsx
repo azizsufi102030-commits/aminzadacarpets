@@ -13,9 +13,13 @@ import React from 'react';
 import { Link } from '../router/Router';
 import { BUSINESS_CONFIG } from '../config/business';
 import { Mail, Phone, MessageCircle, ExternalLink } from 'lucide-react';
+import { useStoreSettings } from '../services/settingsService';
+import { useUnitPreference } from '../context/UnitPreferenceContext';
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
+  const settings = useStoreSettings();
+  const { openSizeGuide } = useUnitPreference();
 
   return (
     <footer className="bg-[#252321] text-[#FAF8F3] border-t-2 border-[#5E0006]">
@@ -37,7 +41,7 @@ export function Footer() {
             </p>
             <div className="pt-2 flex items-center space-x-4">
               <a
-                href={BUSINESS_CONFIG.instagramUrl}
+                href={settings.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-xs text-[#EED9B9] hover:text-[#FAF8F3] flex items-center gap-1 transition-colors"
@@ -48,7 +52,7 @@ export function Footer() {
               </a>
               <span className="text-[#FAF8F3]/30">•</span>
               <a
-                href={BUSINESS_CONFIG.facebookUrl}
+                href={settings.facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-xs text-[#EED9B9] hover:text-[#FAF8F3] flex items-center gap-1 transition-colors"
@@ -95,6 +99,15 @@ export function Footer() {
                 <Link href="/quality" className="text-[#FAF8F3]/75 hover:text-[#EED9B9] transition-colors">
                   Quality & Materials
                 </Link>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => openSizeGuide('living')}
+                  className="text-[#FAF8F3]/75 hover:text-[#EED9B9] transition-colors uppercase cursor-pointer"
+                >
+                  Rug Size Guide
+                </button>
               </li>
               <li>
                 <Link href="/faq" className="text-[#FAF8F3]/75 hover:text-[#EED9B9] transition-colors">
@@ -152,30 +165,30 @@ export function Footer() {
               <li className="flex items-start gap-2.5">
                 <Mail className="w-4 h-4 text-[#D53E0F] shrink-0 mt-0.5" />
                 <a
-                  href={`mailto:${BUSINESS_CONFIG.email}`}
+                  href={`mailto:${settings.email}`}
                   className="text-[#FAF8F3]/80 hover:text-[#EED9B9] transition-colors break-all"
                 >
-                  {BUSINESS_CONFIG.email}
+                  {settings.email}
                 </a>
               </li>
               <li className="flex items-start gap-2.5">
                 <Phone className="w-4 h-4 text-[#D53E0F] shrink-0 mt-0.5" />
                 <a
-                  href={`tel:${BUSINESS_CONFIG.telephoneDial}`}
+                  href={`tel:${settings.telephoneDial}`}
                   className="text-[#FAF8F3]/80 hover:text-[#EED9B9] transition-colors"
                 >
-                  {BUSINESS_CONFIG.telephoneDisplay}
+                  {settings.telephoneDisplay}
                 </a>
               </li>
               <li className="flex items-start gap-2.5">
                 <MessageCircle className="w-4 h-4 text-[#25D366] shrink-0 mt-0.5" />
                 <a
-                  href={BUSINESS_CONFIG.whatsappBaseUrl}
+                  href={settings.whatsappBaseUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[#FAF8F3]/80 hover:text-[#EED9B9] transition-colors"
                 >
-                  WhatsApp: {BUSINESS_CONFIG.whatsappDisplay}
+                  WhatsApp: {settings.whatsappDisplay}
                 </a>
               </li>
             </ul>

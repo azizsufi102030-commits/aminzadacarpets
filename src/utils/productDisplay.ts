@@ -5,6 +5,7 @@
  */
 
 import { AvailabilityStatus, Product } from '../types';
+import { DimensionUnit, formatDimensionForUnit } from './dimensions';
 
 export function getPrimaryDimensions(
   product: Pick<Product, 'dimensions' | 'availableSizes'>
@@ -80,15 +81,18 @@ export function getAvailabilityBadge(status: AvailabilityStatus | null | undefin
 }
 
 export function getProductDisplayHeading(
-  product: Pick<Product, 'name' | 'dimensions' | 'availableSizes'>
+  product: Pick<Product, 'name' | 'dimensions' | 'availableSizes'>,
+  unit?: DimensionUnit
 ): string {
   const name = product.name.trim();
-  const primaryDimension = getPrimaryDimensions(product);
+  const rawDimension = getPrimaryDimensions(product);
 
-  if (!primaryDimension || !isConcreteDimension(primaryDimension)) return name;
-  if (name.toLowerCase().includes(primaryDimension.toLowerCase())) return name;
+  if (!rawDimension || !isConcreteDimension(rawDimension)) return name;
+  const formatted = unit ? formatDimensionForUnit(rawDimension, unit) : rawDimension;
+  if (name.toLowerCase().includes(rawDimension.toLowerCase())) return name;
+  if (name.toLowerCase().includes(formatted.toLowerCase())) return name;
 
-  return `${name} - ${primaryDimension}`;
+  return `${name} - ${formatted}`;
 }
 
 export function getCollectionCountLabel(count: number): string {

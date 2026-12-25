@@ -14,9 +14,11 @@ import { GeometricDivider } from '../components/GeometricDivider';
 import { BUSINESS_CONFIG } from '../config/business';
 import { WholesaleInquiryData } from '../types';
 import { catalogService } from '../services/catalogService';
+import { useStoreSettings } from '../services/settingsService';
 import { MessageCircle, Mail, Send, CheckCircle2, AlertCircle, Building2, Briefcase } from 'lucide-react';
 
 export function WholesalePage() {
+  const settings = useStoreSettings();
   const [formData, setFormData] = useState<WholesaleInquiryData>({
     fullName: '',
     companyName: '',
@@ -118,7 +120,7 @@ export function WholesalePage() {
 
   const handleOpenWhatsApp = () => {
     const msg = generateWhatsAppMessage();
-    const cleanDigits = BUSINESS_CONFIG.whatsappDigits.replace(/[^\d]/g, '');
+    const cleanDigits = settings.whatsappDigits.replace(/[^\d]/g, '');
     const url = `https://wa.me/${cleanDigits}?text=${encodeURIComponent(msg)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
@@ -126,7 +128,7 @@ export function WholesalePage() {
   const handleOpenEmail = () => {
     const subject = encodeURIComponent(generateEmailSubject());
     const body = encodeURIComponent(generateWhatsAppMessage());
-    window.location.href = `mailto:${BUSINESS_CONFIG.email}?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${settings.email}?subject=${subject}&body=${body}`;
   };
 
   return (
@@ -197,7 +199,7 @@ export function WholesalePage() {
                 className="w-full sm:w-auto inline-flex items-center justify-center bg-[#25D366] hover:bg-[#20ba59] text-white px-7 py-3 text-xs font-semibold uppercase tracking-widest transition-colors rounded-xs shadow-xs"
               >
                 <MessageCircle className="w-4 h-4 mr-2" />
-                <span>Send to WhatsApp ({BUSINESS_CONFIG.whatsappDisplay})</span>
+                <span>Send to WhatsApp ({settings.whatsappDisplay})</span>
               </button>
 
               <button
@@ -206,7 +208,7 @@ export function WholesalePage() {
                 className="w-full sm:w-auto inline-flex items-center justify-center bg-[#5E0006] hover:bg-[#9B0F06] text-[#FAF8F3] px-7 py-3 text-xs font-semibold uppercase tracking-widest transition-colors rounded-xs shadow-xs"
               >
                 <Mail className="w-4 h-4 mr-2" />
-                <span>Send via Email ({BUSINESS_CONFIG.email})</span>
+                <span>Send via Email ({settings.email})</span>
               </button>
             </div>
 

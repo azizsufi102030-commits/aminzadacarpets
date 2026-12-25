@@ -16,6 +16,7 @@ import {
   getProductDisplayHeading,
 } from '../utils/productDisplay';
 import { useWishlist } from '../context/WishlistContext';
+import { useUnitPreference } from '../context/UnitPreferenceContext';
 
 interface ProductCardProps {
   product: Product;
@@ -24,8 +25,9 @@ interface ProductCardProps {
 
 export function ProductCard({ product, className = '' }: ProductCardProps) {
   const { isSaved, toggleSaved } = useWishlist();
+  const { unit } = useUnitPreference();
   const frontImage = product.images.find((img) => img.role === 'front') || product.images[0];
-  const displayHeading = getProductDisplayHeading(product);
+  const displayHeading = getProductDisplayHeading(product, unit);
   const availability = getAvailabilityBadge(product.availabilityStatus);
   const saved = isSaved(product.id);
 
